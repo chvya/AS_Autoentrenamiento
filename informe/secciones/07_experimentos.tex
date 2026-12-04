@@ -1,0 +1,209 @@
+\section{Experimentos y resultados}\label{sec:experimentos}
+
+\subsection{Diseño}
+Cada experimento parte de una pregunta y cambia una sola variable; las demás conservan los valores de la Tabla~\ref{tab:config}. Cada configuración se repite con las semillas 0 a 19 (Digits en e1, con 6 semillas) y se reporta la media $\pm$ la desviación estándar. En todas las tablas, las columnas \emph{Solo etiq.}, \emph{Autoentren.} y \emph{Todas etiq.} son la exactitud en el conjunto de prueba (exactitud balanceada en e7). La columna \emph{Auto $-$ Solo} es la media $\pm$ desviación de la diferencia pareada por semilla. \emph{Frac. pseudo} es la fracción de muestras sin etiqueta que recibió pseudoetiqueta y \emph{Prec. pseudo} es la proporción de esas pseudoetiquetas que es correcta. La Tabla~\ref{tab:lista} resume los once experimentos.
+
+\begin{table}[t]
+\caption{Experimentos realizados.}
+\label{tab:lista}
+\footnotesize
+\begin{tabular}{@{}lp{5.3cm}@{}}
+\toprule
+Exp. & Pregunta y variable \\
+\midrule
+e1 & ¿Cuánto ayuda según el porcentaje de etiquetas? (1, 5, 10, 20\,\%) \\
+e2 & ¿Cómo influye el umbral de confianza? (0.5 a 0.99) \\
+e3 & ¿Se propagan los errores de las etiquetas iniciales? (0, 10, 20\,\% erróneas) \\
+e4 & ¿Importa la forma de las clases? (separables, solapadas, Moons, Circles) \\
+e5 & ¿Importa el ruido en las características? (Moons, ruido 0.05, 0.2, 0.4) \\
+e6 & ¿Importa la cantidad de datos sin etiqueta? (150 a 1200 muestras, 10 etiquetas fijas) \\
+e7 & ¿Importa el desbalance de clases? (50, 30, 10\,\% de la clase minoritaria) \\
+e8 & ¿Importan el criterio de selección y el número de iteraciones? \\
+e9 & ¿Importa la regularización L2 del clasificador base? ($\lambda=0$ a 1) \\
+e10 & ¿Cómo se compara con el aprendizaje activo por incertidumbre? \\
+e11 & ¿Cómo evolucionan las pseudoetiquetas por iteración con etiquetas erróneas? \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{e1: porcentaje de etiquetas}
+La Tabla~\ref{tab:e1} y la Figura~\ref{fig:e1} muestran la exactitud con 1, 5, 10 y 20\,\% de etiquetas.
+
+\begin{table*}[t]
+\caption{e1. Exactitud según el porcentaje de etiquetas (20 semillas; Digits, 6 semillas).}
+\label{tab:e1}
+\footnotesize
+\centering
+\input{tablas/e1_porcentaje_etiquetas.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figuras/fig_porcentaje_etiquetas.pdf}
+\caption{e1. Exactitud de prueba según el porcentaje de etiquetas. Las bandas indican la desviación estándar.}
+\Description{Cuatro gráficos, uno por conjunto, con tres curvas de exactitud frente al porcentaje de etiquetas: solo etiquetadas, autoentrenamiento y todas etiquetadas.}
+\label{fig:e1}
+\end{figure*}
+
+En Breast Cancer y Moons la diferencia entre el autoentrenamiento y el modelo que usa solo las etiquetas es menor que $0.01$ en todos los porcentajes y su intervalo de confianza incluye el cero. Por ejemplo, en Breast Cancer con 1\,\% de etiquetas la diferencia es $+0.007$ con intervalo $[-0.001,\,0.015]$. En Circles la exactitud es cercana a $0.5$ en los tres modelos; el modelo con todas las etiquetas obtiene $0.478$, por lo que la regresión logística no puede separar las clases y el autoentrenamiento no puede corregirlo. Con 20\,\% de etiquetas, Circles no recibe ninguna pseudoetiqueta, porque ninguna confianza alcanza $0.9$.
+
+En Digits, el autoentrenamiento empeora el resultado con pocas etiquetas: con 1\,\% la exactitud baja de $0.602$ a $0.506$ (diferencia $-0.096$, intervalo $[-0.171,\,-0.022]$) y con 5\,\% de $0.844$ a $0.816$ ($-0.029$, $[-0.043,\,-0.015]$). Con 10 y 20\,\% la diferencia es de $-0.003$ y $-0.007$. Con 1\,\% de etiquetas, el 15\,\% de las muestras recibe pseudoetiqueta y la precisión de estas es $0.850$, que es mayor que la exactitud del modelo base ($0.602$). Por lo tanto, las muestras seleccionadas son las de mayor confianza y no representan al conjunto completo. No se midió la causa del empeoramiento; esta es solo una hipótesis compatible con los datos.
+
+\subsection{e2: umbral de confianza}
+Con 5\,\% de etiquetas se variaron los umbrales de $0.5$ a $0.99$ (Tabla~\ref{tab:e2} y Figura~\ref{fig:e2}).
+
+\begin{table*}[t]
+\caption{e2. Exactitud según el umbral de confianza (5\,\% de etiquetas, 20 semillas).}
+\label{tab:e2}
+\footnotesize
+\centering
+\input{tablas/e2_umbral.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_umbral.pdf}
+\caption{e2. Arriba, exactitud de prueba según el umbral. Abajo, fracción de muestras con pseudoetiqueta y precisión de esas pseudoetiquetas.}
+\Description{Dos filas de gráficos para Breast Cancer y Moons: exactitud frente al umbral, y fracción pseudoetiquetada y precisión frente al umbral.}
+\label{fig:e2}
+\end{figure}
+
+El umbral no cambia de forma apreciable la exactitud: las diferencias con el modelo supervisado van de $+0.003$ a $+0.006$ en Breast Cancer y de $0.000$ a $+0.005$ en Moons. Solo Moons con umbral $0.5$ tiene un intervalo que excluye el cero ($+0.004$, $[0.000,\,0.009]$), con el límite inferior en cero. Lo que sí cambia con el umbral es el compromiso entre cantidad y calidad de las pseudoetiquetas. Al subir el umbral de $0.5$ a $0.99$, la fracción pseudoetiquetada baja de $1.00$ a $0.57$ en Breast Cancer y de $1.00$ a $0.15$ en Moons, y la precisión sube de $0.933$ a $0.992$ y de $0.850$ a $0.997$, respectivamente.
+
+\subsection{e3 y e11: errores en las etiquetas iniciales}
+Con 10\,\% de etiquetas, se invirtió una proporción de las etiquetas conocidas (0, 10 y 20\,\%). La Tabla~\ref{tab:e3} muestra el resultado y la Figura~\ref{fig:e11} la evolución por iteración.
+
+\begin{table*}[t]
+\caption{e3. Exactitud con una proporción de etiquetas iniciales erróneas (10\,\% de etiquetas, 20 semillas).}
+\label{tab:e3}
+\footnotesize
+\centering
+\input{tablas/e3_ruido_etiquetas.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figuras/fig_propagacion.pdf}
+\caption{e11. Arriba, exactitud de prueba por iteración. Abajo, precisión de las pseudoetiquetas acumuladas. Cada punto promedia las semillas que llegaron a esa iteración.}
+\Description{Gráficos de líneas por iteración de autoentrenamiento para Breast Cancer y Moons con 0, 10 y 20 por ciento de etiquetas iniciales erróneas.}
+\label{fig:e11}
+\end{figure*}
+
+En Breast Cancer el autoentrenamiento mejora de forma significativa cuando hay etiquetas erróneas: $+0.022$ con 10\,\% (intervalo $[0.010,\,0.033]$) y $+0.036$ con 20\,\% ($[0.020,\,0.051]$). Las pseudoetiquetas tienen una precisión de $0.952$ y $0.930$, mayor que la proporción de etiquetas iniciales correctas ($0.90$ y $0.80$). En este conjunto el método no propaga los errores iniciales, sino que los reduce en parte. En Moons no se observa esa mejora: las diferencias son $-0.007$ y $-0.015$, no significativas. Al comparar la exactitud inicial con la final de cada semilla, Moons con 20\,\% de errores pasa de $0.833$ a $0.817$ ($-0.016$) y Breast Cancer con 20\,\% de $0.820$ a $0.855$ ($+0.036$). Entre las iteraciones 1 y 7, la precisión de las pseudoetiquetas acumuladas en Moons con 20\,\% de errores baja de $0.997$ a $0.944$. En Moons, 6 de las 20 semillas no asignan ninguna pseudoetiqueta con 20\,\% de errores (ninguna confianza alcanza $0.9$); la media por iteración de la Figura~\ref{fig:e11} incluye menos semillas a medida que avanzan las iteraciones.
+
+\subsection{e4: forma de las clases}
+Se compararon cuatro escenarios (Tabla~\ref{tab:e4} y Figura~\ref{fig:e4}).
+
+\begin{table*}[t]
+\caption{e4. Exactitud según la forma de las clases (5\,\% de etiquetas, 20 semillas).}
+\label{tab:e4}
+\footnotesize
+\centering
+\input{tablas/e4_forma.tex}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_forma.pdf}
+\caption{e4. Exactitud de prueba según la forma de las clases.}
+\Description{Barras agrupadas de exactitud para cuatro escenarios con tres modelos: solo etiquetadas, autoentrenamiento y todas etiquetadas.}
+\label{fig:e4}
+\end{figure}
+
+Con clases separables (Blobs, $d=5$), el resultado ya es alto con pocas etiquetas ($0.992$) y el autoentrenamiento lo deja en $0.994$ (diferencia $+0.002$, intervalo $[0.000,\,0.004]$, marginal). Con clases solapadas (Blobs, $d=2$) empeora: $-0.011$ con intervalo $[-0.020,\,-0.001]$, y la precisión de las pseudoetiquetas es $0.932$. En Moons no hay diferencia ($+0.001$). En Circles la exactitud es cercana a $0.5$ y el modelo entrenado con todas las etiquetas obtiene $0.474$; ningún método supera esta limitación del clasificador lineal.
+
+\subsection{e5 y e6: ruido en las características y tamaño del conjunto}
+Con ruido de $0.05$, $0.2$ y $0.4$ en Moons, las diferencias son $+0.003$, $+0.001$ y $-0.001$, sin significación (Tabla~\ref{tab:e5}); la precisión de las pseudoetiquetas baja de $0.969$ a $0.922$. Con 10 etiquetas fijas y tamaños de 150 a 1200 muestras, las diferencias están entre $-0.004$ y $+0.009$ y tampoco son significativas (Tabla~\ref{tab:e6}). Tener más datos sin etiqueta, con el mismo número de etiquetas, no mejoró el resultado en estas condiciones.
+
+\begin{table*}[t]
+\caption{e5. Exactitud según el ruido en las características (Moons, 5\,\% de etiquetas, 20 semillas).}
+\label{tab:e5}
+\footnotesize
+\centering
+\input{tablas/e5_ruido_caracteristicas.tex}
+\end{table*}
+
+\begin{table*}[t]
+\caption{e6. Exactitud según el tamaño del conjunto (10 etiquetas fijas, 20 semillas).}
+\label{tab:e6}
+\footnotesize
+\centering
+\input{tablas/e6_tamano.tex}
+\end{table*}
+
+\subsection{e7: desbalance de clases}
+Con 10\,\% de etiquetas se redujo la clase minoritaria a 30\,\% y 10\,\% del total. Se reporta la exactitud balanceada (Tabla~\ref{tab:e7}). El autoentrenamiento empeora de forma significativa en los cuatro casos desbalanceados: en Moons, $-0.015$ ($[-0.025,\,-0.005]$) con 30\,\% y $-0.144$ ($[-0.190,\,-0.097]$) con 10\,\%; en Blobs, $-0.024$ ($[-0.038,\,-0.010]$) y $-0.152$ ($[-0.195,\,-0.109]$). Con clases balanceadas (50\,\%) no hay diferencia. Estos son, junto con la regularización excesiva (e9), los efectos de mayor magnitud del estudio.
+
+\begin{table*}[t]
+\caption{e7. Exactitud balanceada según la proporción de la clase minoritaria (10\,\% de etiquetas, 20 semillas).}
+\label{tab:e7}
+\footnotesize
+\centering
+\input{tablas/e7_desbalance.tex}
+\end{table*}
+
+\subsection{e8: criterio de selección y número de iteraciones}
+Con umbral $0.9$, usar 1, 3, 10 o 30 iteraciones máximas casi no cambia el resultado (Tabla~\ref{tab:e8}): en Moons la exactitud va de $0.855$ a $0.851$ y en Breast Cancer de $0.939$ a $0.941$, porque a partir de 10 iteraciones el proceso termina antes de agotarlas. Con el criterio de los $k$ mejores y 10 iteraciones, $k=1$ y $k=5$ asignan pocas pseudoetiquetas (fracción de $0.03$ a $0.13$) con precisión de $0.999$ a $1.000$. Con $k=20$ la fracción sube a $0.50$--$0.53$ y la precisión baja a $0.965$ en Moons; la diferencia en ese caso es $-0.009$, no significativa. Dos diferencias son positivas con el límite inferior del intervalo en cero (Breast Cancer, $k=5$, $+0.005$; Moons, $k=1$, $+0.003$) y se consideran marginales.
+
+\begin{table*}[t]
+\caption{e8. Exactitud según el criterio de selección y el número de iteraciones (5\,\% de etiquetas, 20 semillas).}
+\label{tab:e8}
+\footnotesize
+\centering
+\input{tablas/e8_criterio_y_parada.tex}
+\end{table*}
+
+\subsection{e9: regularización L2}
+Se varió $\lambda$ en el clasificador base (Tabla~\ref{tab:e9}). Sin regularización ($\lambda=0$) el autoentrenamiento mejora de forma significativa: $+0.010$ en Breast Cancer ($[0.003,\,0.017]$) y $+0.013$ en Moons ($[0.006,\,0.020]$). Con $\lambda=0.1$ empeora: $-0.023$ en Breast Cancer y $-0.157$ en Moons ($[-0.224,\,-0.090]$). Con $\lambda=1$ en Breast Cancer la exactitud del autoentrenamiento es $0.687$ frente a $0.906$ del modelo supervisado ($-0.220$, $[-0.256,\,-0.183]$); en Moons ninguna muestra supera el umbral $0.9$ y el resultado coincide con el del modelo supervisado. Es esperable que una penalización alta reduzca los pesos y acerque las probabilidades a $0.5$, pero esto no se midió, y tampoco se analizó por qué las pocas pseudoetiquetas que superan el umbral empeoran el modelo.
+
+\begin{table*}[t]
+\caption{e9. Exactitud según el coeficiente de regularización L2 (5\,\% de etiquetas, 20 semillas).}
+\label{tab:e9}
+\footnotesize
+\centering
+\input{tablas/e9_regularizacion.tex}
+\end{table*}
+
+\subsection{e10: relación con el aprendizaje activo}\label{sec:relacion-activo}
+Se comparó el muestreo por incertidumbre (menor confianza) con el muestreo aleatorio. Se parte de 4 etiquetas y se agregan 4 por consulta hasta 40, con 20 semillas (Figura~\ref{fig:e10}). En Breast Cancer, con 40 etiquetas, el muestreo por incertidumbre obtiene $0.973\pm0.011$ y el aleatorio $0.950\pm0.016$; la diferencia media es $+0.023$ (desviación $0.014$). Con 20 etiquetas, $0.960$ frente a $0.940$. En Moons, con 40 etiquetas, los valores son $0.861$ y $0.858$ (diferencia $+0.003$, desviación $0.022$), sin diferencia apreciable. En Breast Cancer, el aprendizaje activo con 40 etiquetas (unos 10\,\% del entrenamiento) supera al autoentrenamiento con 10\,\% de etiquetas ($0.950$ y diferencia de $-0.002$ respecto del modelo supervisado). La comparación tiene una limitación: el aprendizaje activo obtiene etiquetas verdaderas de las muestras que consulta, y ese costo no lo asume el autoentrenamiento. Los dos experimentos usan una configuración de entrenamiento distinta del clasificador (300 pasos en e10 frente a 500 en el resto), por lo que la comparación es solo de orden de magnitud.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_activo.pdf}
+\caption{e10. Exactitud de prueba según el número de etiquetas solicitadas, con muestreo por incertidumbre y aleatorio. Las bandas indican la desviación estándar.}
+\Description{Dos gráficos de líneas, para Breast Cancer y Moons, con exactitud frente al número de etiquetas solicitadas para los métodos de incertidumbre y aleatorio.}
+\label{fig:e10}
+\end{figure}
+
+\subsection{Resumen de las diferencias significativas}
+La Tabla~\ref{tab:signif} lista las diferencias pareadas cuyo intervalo de confianza del 95\,\% excluye el cero. De los 79 intervalos calculados, 18 cumplen esta condición. Ocho de ellos tienen una diferencia positiva y diez, negativa. Cuatro de ellos tienen un límite del intervalo en $0.000$ (marginales) y se interpretan con más cautela, porque con tantas comparaciones se esperan por azar alrededor de cuatro.
+
+\begin{table}[t]
+\caption{Diferencias pareadas (Auto $-$ Solo) con intervalo de confianza del 95\,\% que excluye el cero.}
+\label{tab:signif}
+\footnotesize
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Exp. & Grupo & Dif. media & IC 95\,\% \\
+\midrule
+e1 & Digits, 1\,\% (6 sem.) & $-0.096$ & $[-0.171,\,-0.022]$ \\
+e1 & Digits, 5\,\% (6 sem.) & $-0.029$ & $[-0.043,\,-0.015]$ \\
+e2 & Moons, umbral 0.5 & $+0.004$ & $[0.000,\,0.009]$ \\
+e3 & Breast Cancer, 10\,\% erróneas & $+0.022$ & $[0.010,\,0.033]$ \\
+e3 & Breast Cancer, 20\,\% erróneas & $+0.036$ & $[0.020,\,0.051]$ \\
+e4 & Blobs separables ($d=5$) & $+0.002$ & $[0.000,\,0.004]$ \\
+e4 & Blobs solapados ($d=2$) & $-0.011$ & $[-0.020,\,-0.001]$ \\
+e7 & Moons, minoría 30\,\% & $-0.015$ & $[-0.025,\,-0.005]$ \\
+e7 & Moons, minoría 10\,\% & $-0.144$ & $[-0.190,\,-0.097]$ \\
+e7 & Blobs, minoría 30\,\% & $-0.024$ & $[-0.038,\,-0.010]$ \\
+e7 & Blobs, minoría 10\,\% & $-0.152$ & $[-0.195,\,-0.109]$ \\
+e8 & Breast Cancer, $k=5$ & $+0.005$ & $[0.000,\,0.010]$ \\
+e8 & Moons, $k=1$ & $+0.003$ & $[0.000,\,0.007]$ \\
+e9 & Breast Cancer, $\lambda=0$ & $+0.010$ & $[0.003,\,0.017]$ \\
+e9 & Breast Cancer, $\lambda=0.1$ & $-0.023$ & $[-0.030,\,-0.015]$ \\
+e9 & Breast Cancer, $\lambda=1$ & $-0.220$ & $[-0.256,\,-0.183]$ \\
+e9 & Moons, $\lambda=0$ & $+0.013$ & $[0.006,\,0.020]$ \\
+e9 & Moons, $\lambda=0.1$ & $-0.157$ & $[-0.224,\,-0.090]$ \\
+\bottomrule
+\end{tabular}
+\end{table}

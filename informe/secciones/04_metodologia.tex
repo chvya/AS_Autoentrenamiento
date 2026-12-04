@@ -1,0 +1,73 @@
+\section{Metodología (CRISP-ML(Q))}\label{sec:metodologia}
+El trabajo sigue el modelo de proceso CRISP-ML(Q), que organiza un proyecto de aprendizaje automático en las fases de comprensión del problema y de los datos, preparación de datos, modelado, evaluación, despliegue, y monitoreo y mantenimiento, con aseguramiento de la calidad en cada fase \cite{studer2021}. A continuación se indica qué se hizo en cada una.
+
+\subsection{Comprensión del problema y de los datos}
+El problema es medir en qué condiciones el autoentrenamiento mejora un clasificador cuando hay pocas etiquetas. Los datos se obtienen sin conexión a Internet. Se usan cinco conjuntos de clasificación (Tabla~\ref{tab:datos}). Dos vienen incluidos en scikit-learn \cite{pedregosa2011} (Breast Cancer y Digits) y tres se generan con una semilla fija (Moons, Circles y Blobs). Los conjuntos generados permiten controlar una variable por vez: el ruido, la separación entre clases, el tamaño y el desbalance.
+
+\begin{table}[t]
+\caption{Conjuntos de datos usados.}
+\label{tab:datos}
+\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Conjunto & Muestras & Caract. & Clases & Origen \\
+\midrule
+Breast Cancer & 569 & 30 & 2 & scikit-learn \\
+Digits & 1797 & 64 & 10 & scikit-learn \\
+Moons & 600 & 2 & 2 & generado \\
+Circles & 600 & 2 & 2 & generado \\
+Blobs & 600 & 2 & 2 & generado \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Moons se genera con ruido $0.2$ por omisión. Circles usa un círculo interior de radio igual a $0.5$ veces el del exterior. Blobs usa dos grupos con desviación estándar 1 y centros en $(-d/2,\,0)$ y $(d/2,\,0)$, donde $d$ es la separación; el valor por omisión es $d=3$. Circles también recibe ruido gaussiano; en la configuración por omisión es $0.2$. Los tamaños y los ruidos que se modifican en cada experimento se indican en la Sección~\ref{sec:experimentos}.
+
+\subsection{Preparación de datos}
+Para cada semilla se ejecutan, en este orden, los pasos siguientes:
+\begin{enumerate}
+\item Se carga o se genera el conjunto.
+\item Se separa un conjunto de prueba estratificado de 30\,\%. Este conjunto nunca se usa para entrenar ni para elegir parámetros.
+\item Se estandariza con la media y la desviación estándar del conjunto de entrenamiento (sin usar etiquetas). Los mismos valores se aplican al conjunto de prueba.
+\item Se ocultan las etiquetas del conjunto de entrenamiento, salvo una fracción elegida al azar de forma estratificada, con al menos una etiqueta por clase. Las muestras sin etiqueta se marcan con $-1$.
+\end{enumerate}
+La etiqueta verdadera de las muestras sin etiqueta se conserva fuera del modelo, solo para medir la precisión de las pseudoetiquetas.
+
+\subsection{Modelado}
+Se comparan tres modelos sobre las mismas particiones:
+\begin{itemize}
+\item \textbf{Solo etiquetadas}: regresión logística propia entrenada únicamente con las muestras etiquetadas.
+\item \textbf{Autoentrenamiento}: \texttt{AutoEntrenamientoPropio} con la misma regresión logística como base.
+\item \textbf{Todas etiquetadas}: regresión logística entrenada con todas las etiquetas verdaderas del conjunto de entrenamiento. Es una referencia superior.
+\end{itemize}
+La Tabla~\ref{tab:config} resume la configuración base. En cada experimento cambia una sola variable y las demás conservan estos valores.
+
+\begin{table}[t]
+\caption{Configuración base de los experimentos.}
+\label{tab:config}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parámetro & Valor \\
+\midrule
+Conjunto, muestras, ruido & Moons, 600, 0.2 \\
+Fracción etiquetada & 5\,\% del entrenamiento \\
+Umbral, criterio & 0.9, \texttt{threshold} \\
+Máximo de iteraciones (auto) & 10 \\
+Tasa de aprendizaje, pasos máx. & 0.5, 500 \\
+Tolerancia, $\lambda$ (L2) & $10^{-6}$, 0.01 \\
+Prueba, semillas & 30\,\%, 0 a 19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evaluación}
+La métrica principal es la exactitud en el conjunto de prueba. En el experimento con clases desbalanceadas se usa la exactitud balanceada, porque la exactitud simple favorece a la clase mayoritaria. Cada configuración se repite con 20 semillas (0 a 19) y se reporta la media y la desviación estándar muestral ($n-1$). El experimento sobre Digits con distintos porcentajes de etiquetas usa 6 semillas por el costo de cálculo. Como los tres modelos comparten la partición de cada semilla, se calcula la diferencia pareada \emph{autoentrenamiento $-$ solo etiquetadas} y su intervalo de confianza del 95\,\% con la distribución $t$ de Student. Se considera que una diferencia es significativa cuando el intervalo no contiene el cero. Se calculan 79 intervalos sin corrección por comparaciones múltiples; por ello, se espera que alrededor de cuatro excluyan el cero solo por azar, y los resultados marginales se interpretan con cautela.
+
+Además de la exactitud, se registran la fracción de muestras sin etiqueta que recibe pseudoetiqueta y la precisión de esas pseudoetiquetas, medida con las etiquetas verdaderas que el modelo no ve.
+
+\subsection{Despliegue}
+El resultado desplegable es el simulador (Sección~\ref{sec:simulador}), que se ejecuta con un solo comando y funciona sin conexión a Internet. El repositorio incluye \texttt{requirements.txt} con las versiones exactas de las bibliotecas.
+
+\subsection{Monitoreo y mantenimiento}
+El proyecto es académico y no tiene un sistema en producción que monitorear. Como medidas de mantenimiento se incluyen 39 pruebas unitarias que se ejecutan con \texttt{pytest}, semillas fijas, versiones fijas de las dependencias y notebooks ejecutados de principio a fin. Estas medidas permiten repetir los resultados.

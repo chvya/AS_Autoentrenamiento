@@ -1,0 +1,135 @@
+\section{Fundamento teórico}\label{sec:fundamento}
+
+\subsection{Planteamiento del problema}
+Se tiene un conjunto etiquetado $\mathcal{L}=\{(\mathbf{x}_i,y_i)\}_{i=1}^{l}$ y un conjunto sin etiqueta $\mathcal{U}=\{\mathbf{x}_j\}_{j=l+1}^{l+u}$, con $\mathbf{x}\in\mathbb{R}^d$. En la clasificación binaria, $y\in\{0,1\}$. El objetivo es aprender una función que prediga $y$ para muestras nuevas usando $\mathcal{L}$ y $\mathcal{U}$. Se cumple $u\gg l$ en los casos de interés.
+
+\subsection{Suposiciones del aprendizaje semisupervisado}
+Los datos sin etiqueta solo ayudan si la distribución de $\mathbf{x}$ contiene información sobre la clase $y$. Las suposiciones habituales son las siguientes \cite{jaramillo2016,zhu2005,vanengelen2020}:
+\begin{itemize}
+\item \textbf{Suavidad.} Dos muestras cercanas en una región de alta densidad tienen la misma clase con alta probabilidad.
+\item \textbf{Agrupamiento.} Los datos forman grupos, y las muestras de un mismo grupo comparten la clase.
+\item \textbf{Baja densidad.} La frontera de decisión debe pasar por regiones donde hay pocas muestras.
+\item \textbf{Variedad.} Los datos de alta dimensión se encuentran cerca de una variedad de menor dimensión, y la clase varía de forma suave sobre ella.
+\end{itemize}
+El autoentrenamiento no usa estas suposiciones de forma explícita. Las utiliza de manera implícita: si no se cumplen, las muestras que el clasificador considera confiables pueden pertenecer a la clase equivocada.
+
+\subsection{Regresión logística}
+Para la clasificación binaria, la regresión logística modela la probabilidad de la clase 1 como \cite{hastie2009}
+\begin{equation}
+p(\mathbf{x})=P(y=1\mid\mathbf{x})=\sigma(z),\qquad z=\mathbf{w}^\top\mathbf{x}+b,\qquad \sigma(z)=\frac{1}{1+e^{-z}}.
+\end{equation}
+La función sigmoide $\sigma$ transforma el puntaje $z\in\mathbb{R}$ en un valor del intervalo $(0,1)$. Su derivada es $\sigma'(z)=\sigma(z)\,(1-\sigma(z))$. La clase predicha es 1 si $p(\mathbf{x})\ge 0.5$, es decir, si $z\ge 0$.
+
+\paragraph{Entropía cruzada.} Con $n$ muestras etiquetadas, la función que se minimiza es la entropía cruzada binaria promedio más una penalización L2 sobre los pesos (el sesgo no se penaliza):
+\begin{equation}
+J(\mathbf{w},b)=-\frac{1}{n}\sum_{i=1}^{n}\Big[y_i\ln p_i+(1-y_i)\ln(1-p_i)\Big]+\frac{\lambda}{2}\lVert\mathbf{w}\rVert^2 .
+\end{equation}
+Con pesos iniciales en cero, $p_i=0.5$ para todas las muestras y, si $\lambda=0$, $J=\ln 2\approx 0.6931$. Este valor se usa como prueba en la Sección~\ref{sec:verificacion}.
+
+\paragraph{Gradiente.} Para una muestra, la derivada de la pérdida respecto de $z$ es $p_i-y_i$, porque el factor $\sigma'(z)$ se cancela con la derivada del logaritmo. Por la regla de la cadena,
+\begin{equation}
+\frac{\partial J}{\partial \mathbf{w}}=\frac{1}{n}\sum_{i=1}^{n}(p_i-y_i)\,\mathbf{x}_i+\lambda\mathbf{w},\qquad
+\frac{\partial J}{\partial b}=\frac{1}{n}\sum_{i=1}^{n}(p_i-y_i).
+\end{equation}
+
+\paragraph{Descenso por gradiente.} Los parámetros se actualizan en cada paso con tasa de aprendizaje $\eta$:
+\begin{equation}
+\mathbf{w}\leftarrow\mathbf{w}-\eta\,\frac{\partial J}{\partial \mathbf{w}},\qquad
+b\leftarrow b-\eta\,\frac{\partial J}{\partial b}.
+\end{equation}
+El proceso se detiene cuando la disminución de $J$ entre dos pasos es menor que una tolerancia o cuando se alcanza el número máximo de pasos. Con $K>2$ clases se entrena un clasificador binario por clase (uno contra el resto) y las probabilidades se normalizan para que sumen 1. La Figura~\ref{fig:sigmoide} muestra la sigmoide y la disminución de la entropía cruzada durante el descenso.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_sigmoide_perdida.pdf}
+\caption{Función sigmoide (izquierda) y entropía cruzada por iteración del descenso por gradiente (derecha).}
+\Description{Dos gráficos: una curva sigmoide creciente y una curva de pérdida que decrece con las iteraciones.}
+\label{fig:sigmoide}
+\end{figure}
+
+\subsection{Autoentrenamiento con pseudoetiquetas}
+Sea $f_t$ el clasificador entrenado en la iteración $t$, $\mathcal{L}_t$ el conjunto etiquetado en esa iteración (incluye las pseudoetiquetas) y $\mathcal{U}_t$ el conjunto sin etiqueta restante. Se definen
+\begin{equation}
+c(\mathbf{x})=\max_k P_t(y=k\mid\mathbf{x}),\qquad \hat y(\mathbf{x})=\arg\max_k P_t(y=k\mid\mathbf{x}).
+\end{equation}
+Con el criterio de umbral $\tau$, el conjunto que se pseudoetiqueta en la iteración $t$ es
+\begin{equation}
+S_t=\{\mathbf{x}\in\mathcal{U}_t : c(\mathbf{x})\ge\tau\}.
+\end{equation}
+Con el criterio de los $k$ mejores, $S_t$ contiene las $k$ muestras de mayor $c(\mathbf{x})$. Después se actualiza
+\begin{equation}
+\mathcal{L}_{t+1}=\mathcal{L}_t\cup\{(\mathbf{x},\hat y(\mathbf{x})) : \mathbf{x}\in S_t\},\qquad
+\mathcal{U}_{t+1}=\mathcal{U}_t\setminus S_t,
+\end{equation}
+y se entrena $f_{t+1}$ con $\mathcal{L}_{t+1}$. El algoritmo termina en alguno de estos casos: (a) $S_t=\emptyset$ (condición \texttt{no\_change}); (b) $\mathcal{U}_t=\emptyset$ (condición \texttt{all\_labeled}); (c) se alcanza el máximo de iteraciones (condición \texttt{max\_iter}). La iteración en que se asigna cada pseudoetiqueta se guarda en el atributo \texttt{labeled\_iter\_}.
+
+\subsection{Sesgo de confirmación}
+La confianza $c(\mathbf{x})$ es una probabilidad estimada por el propio clasificador y puede ser alta aunque la predicción sea incorrecta. Una pseudoetiqueta errónea entra en $\mathcal{L}_{t+1}$ con el mismo peso que una etiqueta verdadera. El siguiente clasificador se ajusta a ese error y tiende a repetirlo en muestras parecidas. Este efecto es el sesgo de confirmación \cite{arazo2020}. Un umbral alto lo reduce, porque deja menos pseudoetiquetas pero con mayor precisión. El umbral se estudia en el experimento e2 y la penalización L2 del clasificador base, en el experimento e9.
+
+\subsection{Relación con el aprendizaje activo}
+En el aprendizaje activo el clasificador solicita a una persona la etiqueta de ciertas muestras \cite{settles2009}. El muestreo por incertidumbre elige las muestras donde la confianza $c(\mathbf{x})$ es menor. El autoentrenamiento hace lo contrario: elige las de mayor confianza y se asigna él mismo la etiqueta, sin costo. La diferencia es que el aprendizaje activo agrega etiquetas verdaderas (con un costo), mientras que el autoentrenamiento agrega etiquetas que pueden ser erróneas. Ambos métodos se comparan en el experimento e10.
+
+\subsection{Ejemplo resuelto a mano}\label{sec:ejemplo}
+Se usa un conjunto de seis puntos con una característica. Los puntos etiquetados son $x=-2$ (clase 0) y $x=1$ (clase 1). Los puntos sin etiqueta son $x=-1.5,\,-0.5,\,0.5$ y $2.0$. Se emplea $\eta=1$, pesos iniciales $w=b=0$, $\lambda=0$, exactamente tres pasos de descenso por gradiente en cada entrenamiento y umbral $\tau=0.80$.
+
+\paragraph{Primer entrenamiento (2 puntos).} Con $w=b=0$, $J=\ln 2=0.6931$. La Tabla~\ref{tab:mano1} muestra los tres pasos. Como ejemplo, el paso 1 se calcula así: $p=\sigma(0)=0.5$ para ambos puntos; los errores $p-y$ son $0.5$ y $-0.5$; el gradiente respecto de $w$ es $\tfrac{1}{2}\left[0.5(-2)+(-0.5)(1)\right]=-0.75$; el gradiente respecto de $b$ es $\tfrac{1}{2}(0.5-0.5)=0$; luego $w=0-1(-0.75)=0.75$ y $b=0$. La pérdida resultante es $-\tfrac{1}{2}[\ln(1-0.1824)+\ln 0.6792]=0.2941$.
+
+\begin{table}[t]
+\caption{Primer entrenamiento del ejemplo a mano (puntos $x=-2,\,1$). $p$ se evalúa antes de actualizar los parámetros y $J$, después.}
+\label{tab:mano1}
+\small
+\begin{tabular}{@{}clccccc@{}}
+\toprule
+Paso & $p$ & $\partial J/\partial w$ & $\partial J/\partial b$ & $w$ & $b$ & $J$ \\
+\midrule
+1 & 0.5, 0.5 & $-0.7500$ & $0.0000$ & 0.7500 & 0.0000 & 0.2941 \\
+2 & 0.1824, 0.6792 & $-0.3428$ & $-0.0692$ & 1.0928 & 0.0692 & 0.1930 \\
+3 & 0.1075, 0.7617 & $-0.2267$ & $-0.0654$ & 1.3195 & 0.1346 & 0.1443 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Confianza de las muestras sin etiqueta.} Con $w=1.3195$ y $b=0.1346$ se calcula $z=wx+b$ y $p=\sigma(z)$ para cada punto sin etiqueta (Tabla~\ref{tab:mano2}). Solo $x=-1.5$ y $x=2.0$ tienen confianza mayor o igual que $0.80$. Se pseudoetiquetan con clase 0 y clase 1, respectivamente.
+
+\begin{table}[t]
+\caption{Confianza de las muestras sin etiqueta tras el primer entrenamiento ($\tau=0.80$).}
+\label{tab:mano2}
+\small
+\begin{tabular}{@{}rrrrcl@{}}
+\toprule
+$x$ & $z$ & $p(y{=}1)$ & Confianza & Clase & ¿Supera $\tau$? \\
+\midrule
+$-1.5$ & $-1.8446$ & 0.1365 & 0.8635 & 0 & Sí \\
+$-0.5$ & $-0.5252$ & 0.3716 & 0.6284 & 0 & No \\
+$0.5$ & $0.7943$ & 0.6888 & 0.6888 & 1 & No \\
+$2.0$ & $2.7736$ & 0.9412 & 0.9412 & 1 & Sí \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Segundo entrenamiento (4 puntos).} Se reentrena desde $w=b=0$ con los puntos $x=-2,\,1,\,-1.5,\,2$ y clases $0,\,1,\,0,\,1$. Los resultados se presentan en la Tabla~\ref{tab:mano3}. En el paso 1 el gradiente respecto de $w$ es $\tfrac{1}{4}[0.5(-2)-0.5(1)+0.5(-1.5)-0.5(2)]=-0.8125$.
+
+\begin{table}[t]
+\caption{Segundo entrenamiento del ejemplo a mano (cuatro puntos).}
+\label{tab:mano3}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Paso & $\partial J/\partial w$ & $\partial J/\partial b$ & $w$ & $b$ & $J$ \\
+\midrule
+1 & $-0.8125$ & $0.0000$ & 0.8125 & 0.0000 & 0.2464 \\
+2 & $-0.3269$ & $-0.0198$ & 1.1394 & 0.0198 & 0.1593 \\
+3 & $-0.2111$ & $-0.0199$ & 1.3505 & 0.0397 & 0.1203 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Parada.} Con $w=1.3505$ y $b=0.0397$, las probabilidades de la clase 1 para $x=-0.5$ y $x=0.5$ son $0.3463$ y $0.6715$. Las confianzas son $0.6537$ y $0.6715$, ambas menores que $0.80$. Se cumple $S_2=\emptyset$ y el proceso termina por \texttt{no\_change} tras una iteración de pseudoetiquetado. Quedan dos puntos sin etiqueta. La Figura~\ref{fig:mano} muestra las dos curvas sigmoides. El código reproduce todos estos valores (Sección~\ref{sec:verificacion}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/fig_ejemplo_a_mano.pdf}
+\caption{Ejemplo de seis puntos. Curva sigmoide del primer ajuste (2 puntos, línea discontinua) y del segundo ajuste (4 puntos, línea continua), con las líneas de confianza $0.80$ y $0.20$.}
+\Description{Curvas sigmoides sobre el eje x con los puntos etiquetados, pseudoetiquetados y sin etiqueta, y dos líneas horizontales en 0.80 y 0.20.}
+\label{fig:mano}
+\end{figure}

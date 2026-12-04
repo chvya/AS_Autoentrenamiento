@@ -1,0 +1,25 @@
+\section{Introducción}
+En muchos problemas de clasificación se dispone de una gran cantidad de datos, pero solo una parte tiene etiqueta. Etiquetar una muestra requiere el trabajo de una persona experta, y ese trabajo es costoso y lento. Los datos sin etiqueta, en cambio, se obtienen con facilidad. El aprendizaje semisupervisado utiliza ambos tipos de datos al mismo tiempo para entrenar un clasificador \cite{vanengelen2020,zhu2005}.
+
+El autoentrenamiento (en inglés, \emph{self-training}) es uno de los métodos semisupervisados más sencillos. Se entrena un clasificador con las muestras etiquetadas, se predice la clase de las muestras sin etiqueta y se agregan al conjunto de entrenamiento aquellas cuya predicción tiene una confianza alta. Las etiquetas asignadas de esta forma se denominan pseudoetiquetas. Luego se entrena de nuevo el clasificador y se repite el proceso \cite{triguero2015}. Una de las primeras aplicaciones conocidas del procedimiento es la desambiguación del sentido de las palabras \cite{yarowsky1995}.
+
+El método tiene un riesgo conocido. Si una pseudoetiqueta es incorrecta, el clasificador se reentrena con un dato erróneo y puede reforzar su propio error. Este efecto se denomina sesgo de confirmación \cite{arazo2020}. Por esta razón, no se puede suponer que usar más datos sin etiqueta siempre mejora el resultado. Es necesario medirlo con experimentos controlados.
+
+\subsection{Objetivo general}
+Implementar desde cero el autoentrenamiento con un clasificador base de regresión logística y evaluar de forma controlada cuándo ayuda y cuándo perjudica al resultado.
+
+\subsection{Objetivos específicos}
+\begin{enumerate}
+\item Describir el método, sus usos documentados y las situaciones en que conviene o no conviene aplicarlo.
+\item Presentar su fundamento matemático y resolver a mano un ejemplo de seis puntos.
+\item Implementar la regresión logística y el autoentrenamiento solo con Python y NumPy, con la interfaz de scikit-learn.
+\item Verificar la implementación con el ejemplo resuelto a mano, con pruebas unitarias y con el conteo de parámetros.
+\item Realizar experimentos controlados que modifiquen una variable por vez, con varias semillas, y reportar la media y la desviación estándar.
+\item Construir un simulador que muestre el proceso de pseudoetiquetado iteración por iteración.
+\end{enumerate}
+
+\subsection{Alcance}
+El estudio se limita a la clasificación con un clasificador base lineal (regresión logística) y con datos tabulares pequeños. No se evalúan clasificadores base no lineales, redes neuronales ni otras familias de métodos semisupervisados. Todos los datos se obtienen sin conexión a Internet, a partir de los conjuntos incluidos en scikit-learn o generados con semilla fija. Las conclusiones corresponden a estos conjuntos y a esta configuración, y no se extienden a otros escenarios.
+
+\subsection{Organización del documento}
+La Sección~\ref{sec:descripcion} describe el método y sus aplicaciones. La Sección~\ref{sec:fundamento} presenta el fundamento matemático y el ejemplo resuelto a mano. La Sección~\ref{sec:metodologia} explica la metodología CRISP-ML(Q) aplicada al trabajo. Las Secciones~\ref{sec:implementacion} y~\ref{sec:verificacion} tratan la implementación y la verificación. La Sección~\ref{sec:experimentos} reporta los experimentos. La Sección~\ref{sec:simulador} describe el simulador y la Sección~\ref{sec:conclusiones} contiene la discusión y las conclusiones. El Anexo indica los roles del grupo y los enlaces del repositorio.

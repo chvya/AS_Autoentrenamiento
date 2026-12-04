@@ -1,0 +1,42 @@
+\section{Descripción y usos del modelo}\label{sec:descripcion}
+
+\subsection{Qué es el autoentrenamiento}
+El autoentrenamiento pertenece a los métodos semisupervisados de tipo envoltura (\emph{wrapper}): usa un clasificador supervisado cualquiera como componente interno y no modifica su función de pérdida \cite{vanengelen2020,triguero2015}. Se dispone de un conjunto etiquetado y de un conjunto sin etiqueta. El proceso se desarrolla en los pasos siguientes:
+\begin{enumerate}
+\item Se entrena el clasificador base con las muestras etiquetadas.
+\item Se calcula la probabilidad de cada clase para las muestras sin etiqueta. La confianza de una muestra es la mayor de esas probabilidades.
+\item Se seleccionan las muestras con confianza mayor o igual que un umbral (o las $k$ de mayor confianza) y se les asigna la clase predicha.
+\item Se entrena de nuevo el clasificador con las etiquetas originales y las pseudoetiquetas.
+\item Se repite desde el paso 2 hasta que ninguna muestra supere el umbral, no queden muestras sin etiqueta o se alcance un número máximo de iteraciones.
+\end{enumerate}
+Las etiquetas originales nunca se modifican. En la implementación de este trabajo, una pseudoetiqueta asignada tampoco se revisa en iteraciones posteriores.
+
+\subsection{Aplicaciones documentadas}
+Se documentan cinco usos reales. Los dos primeros son de contexto local (Ecuador) y el tercero pertenece a la ingeniería de software, como pide la guía del trabajo.
+
+\paragraph{Clasificación de eventos sísmicos del volcán Cotopaxi (Ecuador).} Estrella~\cite{estrella2024} aplica autoentrenamiento con Naive Bayes, bosques aleatorios y máquinas de vectores de soporte a señales sísmicas del volcán Cotopaxi. El conjunto contiene 22\,640 observaciones; el subconjunto de eventos de tipo VT y LP reúne 16\,248 para entrenamiento y 4\,061 para prueba. Con 10\,\% de etiquetas, la máquina de vectores de soporte con autoentrenamiento alcanza un AUC de 94.44\,\%, frente a 93.08\,\% del modelo supervisado. En bosques aleatorios los valores son 92.10\,\% y 87.22\,\%. Es una aplicación local, desarrollada en una universidad ecuatoriana.
+
+\paragraph{Clasificación de fauna en imágenes de cámaras trampa de Tiputini (Ecuador).} Toscano~\cite{toscano2024} compara autoentrenamiento y propagación de etiquetas con GoogLeNet, EfficientNet y ViT en imágenes de cámaras trampa de Tiputini. El mejor resultado se obtiene con ViT y autoentrenamiento con umbral de 0.9. Con 10\,\% de etiquetas se obtiene un F1 de 0.8139, y con 100\,\% de etiquetas, 0.8799. El estudio muestra que el método reduce la diferencia con el modelo totalmente etiquetado, pero no la elimina.
+
+\paragraph{Predicción de defectos de software (ingeniería de software).} Majumder et al.~\cite{majumder2024} evalúan 55 algoritmos semisupervisados sobre 714 proyectos de software. Reportan que, con alrededor de 2.5\,\% de las etiquetas, algunos de ellos obtienen resultados competitivos con los de usar todas las etiquetas. Catal~\cite{catal2014} compara enfoques semisupervisados sobre conjuntos de la NASA (CM1, KC1, KC2 y PC1) para el mismo problema. En este problema, la etiqueta de un módulo (con o sin defectos) se conoce después de pruebas o revisiones, mientras que las características del código están disponibles de inmediato.
+
+\paragraph{Desambiguación del sentido de palabras.} Yarowsky~\cite{yarowsky1995} propone un procedimiento iterativo que parte de pocos ejemplos etiquetados y extiende las etiquetas a los ejemplos en que las reglas aprendidas tienen mayor confianza. Es una de las aplicaciones clásicas del autoentrenamiento en procesamiento de lenguaje natural.
+
+\paragraph{Clasificación de imágenes a gran escala.} Xie et al.~\cite{xie2020} entrenan un modelo con pseudoetiquetas generadas por otro modelo sobre imágenes sin etiqueta, y reportan 88.4\,\% de exactitud top-1 en ImageNet. Esta aplicación muestra que la idea de pseudoetiquetas se emplea también con redes profundas, aunque en este trabajo se estudia solo con un clasificador lineal.
+
+\subsection{Cuándo conviene usarlo}
+Conviene considerar el autoentrenamiento cuando se cumplen estas condiciones, que se discuten con los resultados de la Sección~\ref{sec:experimentos}:
+\begin{itemize}
+\item Hay muchas más muestras sin etiqueta que etiquetadas y etiquetar es costoso.
+\item Las clases forman grupos separados en el espacio de características, de modo que las muestras cercanas tienden a tener la misma clase \cite{jaramillo2016}.
+\item El clasificador inicial tiene una precisión razonable en las muestras de mayor confianza, de modo que las primeras pseudoetiquetas son correctas.
+\item Las clases tienen proporciones parecidas y la confianza del clasificador está calibrada.
+\end{itemize}
+
+\subsection{Cuándo no conviene usarlo}
+\begin{itemize}
+\item Cuando hay muy pocas etiquetas y el clasificador inicial es poco fiable: las primeras pseudoetiquetas contienen errores que luego se refuerzan \cite{arazo2020}. En los experimentos, Digits con 1\,\% de etiquetas es un ejemplo.
+\item Cuando las clases se solapan o están desbalanceadas. En los experimentos de la Sección~\ref{sec:experimentos}, ambos casos reducen la exactitud respecto del modelo que solo usa las etiquetas.
+\item Cuando el clasificador base no puede representar la forma de las clases, como una regresión logística sobre círculos concéntricos.
+\item Cuando se dispone de un presupuesto para etiquetar: en ese caso el aprendizaje activo, que consulta a una persona por las muestras más inciertas, puede ser mejor opción \cite{settles2009}. La Sección~\ref{sec:relacion-activo} lo compara con el autoentrenamiento.
+\end{itemize}

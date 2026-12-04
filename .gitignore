@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+resultados_rapido/
+.venv/
+venv/
+.DS_Store
+
+# LaTeX (archivos auxiliares)
+*.aux
+*.log
+*.bbl
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+informe/main.pdf

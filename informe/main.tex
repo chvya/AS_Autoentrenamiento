@@ -1,0 +1,79 @@
+% Informe del trabajo grupal de fin de ciclo --- Base de Conocimiento.
+% Plantilla: acmart (sigconf) suministrada por la asignatura, la misma del trabajo anterior.
+% Compilar con: pdflatex -> bibtex -> pdflatex -> pdflatex  (o latexmk -pdf main.tex)
+\PassOptionsToPackage{shorthands=off}{babel}
+\documentclass[sigconf,nonacm,language=english,language=spanish]{acmart}
+\setcopyright{none}
+\settopmatter{printacmref=false,printfolios=true}
+\setlength{\emergencystretch}{2em}
+\Urlmuskip=0mu plus 2mu
+\usepackage{listings}
+\usepackage{booktabs}
+\lstset{basicstyle=\ttfamily\footnotesize,commentstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,
+  keepspaces=true,frame=single,showstringspaces=false,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1 {¿}{{?`}}1 {¡}{{!`}}1}
+\title{Aprendizaje semisupervisado: autoentrenamiento con regresión logística implementada desde cero}
+\subtitle{Grupo 5 --- Trabajo grupal de fin de ciclo, Base de Conocimiento}
+\author{Angel David Gadvay Cepeda}
+\author{Bryan Lema}
+\author{Walter Padilla}
+\author{Jaime Morales}
+\author{Max Viteri}
+\author{José Nieto}
+\affiliation{%
+  \institution{Escuela Superior Politécnica de Chimborazo}
+  \city{Riobamba}
+  \country{Ecuador}}
+\renewcommand{\shortauthors}{Grupo 5}
+\addto\captionsspanish{\def\tablename{Tabla}}
+\begin{document}
+\begin{abstract}
+Se implementa desde cero el autoentrenamiento (\emph{self-training}), un
+método de aprendizaje semisupervisado que asigna pseudoetiquetas a las muestras
+sin etiqueta cuando el clasificador base tiene una confianza suficiente. El
+clasificador base es una regresión logística propia entrenada con descenso por
+gradiente y solo emplea Python y NumPy. El modelo se verifica con un ejemplo de
+seis puntos resuelto a mano, con 39 pruebas unitarias y con una comparación
+contra scikit-learn. Se realizan once experimentos controlados con 20 semillas
+sobre los conjuntos Breast Cancer, Moons, Circles, Blobs y Digits. Con la
+configuración base, en Breast Cancer, Moons y Blobs separables el
+autoentrenamiento no supera de forma apreciable (diferencias menores que 0.01)
+al modelo entrenado solo con las muestras etiquetadas. Mejora de forma significativa cuando
+las etiquetas iniciales contienen errores en Breast Cancer
+(+0.036 con 20\,\% de etiquetas erróneas) y empeora con clases solapadas,
+clases desbalanceadas y poca información inicial. Se incluye un simulador en
+Streamlit que muestra el proceso iteración por iteración.
+\end{abstract}
+\begin{translatedabstract}{english}
+Self-training is implemented from scratch. It is a semi-supervised learning
+method that assigns pseudo-labels to unlabeled samples when the base
+classifier is confident enough. The base classifier is a custom logistic
+regression trained by gradient descent that uses only Python and NumPy. The
+model is verified with a six-point example solved by hand, 39 unit tests, and
+a comparison against scikit-learn. Eleven controlled experiments with 20 seeds
+are run on the Breast Cancer, Moons, Circles, Blobs, and Digits data sets.
+With the base configuration, on Breast Cancer, Moons, and separable Blobs,
+self-training does not clearly outperform (differences below 0.01) the model
+trained only on the labeled samples. It improves significantly when the initial labels contain
+errors in Breast Cancer (+0.036 with 20\,\% wrong labels) and it worsens with
+overlapping classes, imbalanced classes, and little initial information. A
+Streamlit simulator that shows the process iteration by iteration is included.
+\end{translatedabstract}
+\keywords{aprendizaje semisupervisado, autoentrenamiento, pseudoetiquetas, regresión logística, sesgo de confirmación}
+\maketitle
+
+\input{secciones/01_introduccion}
+\input{secciones/02_descripcion_usos}
+\input{secciones/03_fundamento}
+\input{secciones/04_metodologia}
+\input{secciones/05_implementacion}
+\input{secciones/06_verificacion}
+\input{secciones/07_experimentos}
+\input{secciones/08_simulador}
+\input{secciones/09_conclusiones}
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\input{secciones/10_anexo}
+\end{document}

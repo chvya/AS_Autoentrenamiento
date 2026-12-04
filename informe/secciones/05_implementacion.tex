@@ -1,0 +1,108 @@
+\section{Implementación}\label{sec:implementacion}
+
+\subsection{Reglas y estructura}
+El modelo está en el archivo \texttt{src/modelo\_propio.py} y solo importa la biblioteca estándar de Python y NumPy \cite{harris2020}. La biblioteca scikit-learn se usa únicamente para cargar o generar datos, dividir las particiones y calcular métricas \cite{pedregosa2011}, y como referencia externa en una prueba. Las clases siguen la interfaz de scikit-learn: \texttt{fit}, \texttt{predict}, \texttt{predict\_proba}, \texttt{score}, \texttt{get\_params} y \texttt{set\_params}. Los atributos aprendidos terminan en guion bajo, por ejemplo \texttt{coef\_}. La Tabla~\ref{tab:modulos} indica el contenido de cada módulo.
+
+\begin{table}[t]
+\caption{Módulos del repositorio.}
+\label{tab:modulos}
+\small
+\begin{tabular}{@{}lp{5.2cm}@{}}
+\toprule
+Archivo & Contenido \\
+\midrule
+\texttt{modelo\_propio.py} & \texttt{sigmoide}, \texttt{EstandarizadorPropio}, \texttt{RegresionLogisticaPropia}, \texttt{AutoEntrenamientoPropio} \\
+\texttt{datos.py} & Carga, partición, ocultamiento de etiquetas, desbalance y ruido de etiquetas \\
+\texttt{experimentos.py} & Experimentos e1 a e11 y línea de comandos \\
+\texttt{aprendizaje\_activo.py} & Muestreo por incertidumbre y curva activa \\
+\texttt{tablas.py} & Tablas en \LaTeX{} y diferencias pareadas \\
+\texttt{visualizacion.py} & Figuras del informe y del simulador \\
+\texttt{simulacion.py} & Lógica del simulador, sin interfaz \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sigmoide}
+La función se evalúa por ramas según el signo de $z$ para evitar el desbordamiento de \texttt{exp} con valores grandes en valor absoluto.
+\begin{lstlisting}[language=Python]
+def sigmoide(z):
+    z = np.asarray(z, dtype=float)
+    salida = np.empty_like(z)
+    positivos = z >= 0
+    salida[positivos] = 1.0 / (1.0 + np.exp(-z[positivos]))
+    ez = np.exp(z[~positivos])
+    salida[~positivos] = ez / (1.0 + ez)
+    return salida
+\end{lstlisting}
+
+\subsection{Regresión logística propia}
+La clase \texttt{RegresionLogisticaPropia} implementa las ecuaciones de la Sección~\ref{sec:fundamento}. Con dos clases aprende un vector de pesos. Con más de dos clases entrena un clasificador por clase. Los parámetros son \texttt{learning\_rate}, \texttt{max\_iter}, \texttt{tol}, \texttt{l2}, \texttt{fit\_intercept}, \texttt{init\_std} y \texttt{random\_state}. Con \texttt{init\_std=0} los pesos parten de cero y el resultado es determinista. Las funciones de pérdida y de gradiente son:
+\begin{lstlisting}[language=Python]
+def _perdida(self, X, Y, W, b):
+    P = sigmoide(X @ W + b)
+    eps = 1e-12
+    bce = -np.mean(Y*np.log(P+eps)
+                   + (1.0-Y)*np.log(1.0-P+eps), axis=0)
+    penal = 0.5 * self.l2 * np.sum(W ** 2, axis=0)
+    return float(np.mean(bce + penal))
+
+def _gradiente(self, X, Y, W, b):
+    error = sigmoide(X @ W + b) - Y      # p_i - y_i
+    grad_W = X.T @ error / X.shape[0] + self.l2 * W
+    grad_b = error.mean(axis=0)
+    return grad_W, grad_b
+\end{lstlisting}
+El ciclo de entrenamiento actualiza los pesos y el sesgo en cada paso, registra la pérdida y se detiene cuando la disminución es menor que \texttt{tol}:
+\begin{lstlisting}[language=Python]
+for t in range(1, self.max_iter + 1):
+    grad_W, grad_b = self._gradiente(X, Y, W, b)
+    W = W - self.learning_rate * grad_W
+    if self.fit_intercept:
+        b = b - self.learning_rate * grad_b
+    nuevo = self._perdida(X, Y, W, b)
+    self.loss_history_.append(nuevo)
+    if abs(perdida - nuevo) < self.tol:
+        self.converged_ = True
+        perdida = nuevo
+        break
+    perdida = nuevo
+\end{lstlisting}
+El número de parámetros aprendidos es $K\,(d+1)$ con sesgo, donde $K$ es el número de problemas binarios (1 si hay dos clases) y $d$ el número de características. Se expone como \texttt{n\_parametros\_}.
+
+\subsection{Autoentrenamiento propio}
+La clase \texttt{AutoEntrenamientoPropio} recibe un clasificador base (por omisión, la regresión logística propia) y los parámetros \texttt{threshold}, \texttt{criterion}, \texttt{k\_best}, \texttt{max\_iter} y \texttt{random\_state}. Las muestras sin etiqueta se marcan con $-1$ en $y$, como en scikit-learn. El ciclo principal es:
+\begin{lstlisting}[language=Python]
+for k in range(1, self.max_iter + 1):
+    pendientes = np.flatnonzero(~etiquetada)
+    if pendientes.size == 0:
+        self.termination_condition_ = "all_labeled"
+        break
+    proba = clf.predict_proba(X[pendientes])
+    confianza = proba.max(axis=1)
+    prediccion = clf.classes_[proba.argmax(axis=1)]
+    if self.criterion == "threshold":
+        elegidas = np.flatnonzero(confianza >= self.threshold)
+    else:
+        orden = np.argsort(-confianza, kind="stable")
+        elegidas = orden[: self.k_best]
+    if elegidas.size == 0:
+        self.termination_condition_ = "no_change"
+        break
+    nuevos = pendientes[elegidas]
+    etiquetas[nuevos] = prediccion[elegidas]
+    etiquetada[nuevos] = True
+    iter_etiqueta[nuevos] = k
+    clf = self._nuevo_clasificador().fit(
+        X[etiquetada], etiquetas[etiquetada])
+\end{lstlisting}
+Las decisiones de diseño son las siguientes:
+\begin{itemize}
+\item En cada iteración se crea un clasificador nuevo con los pesos en cero y se entrena con todas las etiquetas y pseudoetiquetas acumuladas. Así el resultado de una iteración no depende de una inicialización previa.
+\item Una pseudoetiqueta asignada no se revisa. Las etiquetas originales nunca se modifican.
+\item El atributo \texttt{labeled\_iter\_} registra la iteración de etiquetado de cada muestra: 0 para las etiquetas originales, $k$ para las pseudoetiquetas de la iteración $k$ y $-1$ para las que quedan sin etiqueta. El atributo \texttt{historial\_} guarda, por iteración, los índices nuevos, sus confianzas, el número de muestras etiquetadas y los parámetros del clasificador. El simulador usa este historial.
+\item El atributo \texttt{termination\_condition\_} toma los valores \texttt{max\_iter}, \texttt{no\_change} o \texttt{all\_labeled}.
+\item El número de parámetros aprendidos del autoentrenamiento es el del clasificador base final. El umbral, $k$ y el número de iteraciones son hiperparámetros y no se cuentan.
+\end{itemize}
+
+\subsection{Reproducibilidad}
+Las semillas 0 a 19 controlan la generación de datos, la partición y el ocultamiento de etiquetas. El archivo \texttt{requirements.txt} fija las versiones de las bibliotecas (NumPy 2.2.6, pandas 2.3.3, Matplotlib 3.10.9, scikit-learn 1.7.2, SciPy 1.15.3, Streamlit 1.65.0, pytest 9.2.0, entre otras). Los comandos para repetir las pruebas, los experimentos y el simulador están en el archivo \texttt{README.md} del repositorio.

@@ -1,0 +1,86 @@
+\section{Verificación}\label{sec:verificacion}
+La verificación comprueba que el código calcula lo que la teoría indica. Se hace con tres procedimientos: reproducir el ejemplo resuelto a mano, ejecutar pruebas unitarias y comprobar el número de parámetros. Todas las pruebas se encuentran en la carpeta \texttt{tests/} y se ejecutan con \texttt{python -m pytest}. El resultado de la última ejecución es 39 pruebas aprobadas y ninguna fallida.
+
+\subsection{Reproducción del ejemplo a mano}
+El archivo \texttt{tests/test\_ejemplo\_a\_mano.py} contiene tres pruebas con los valores de la Sección~\ref{sec:ejemplo}, con tolerancia absoluta de $10^{-4}$:
+\begin{enumerate}
+\item \textbf{Primer entrenamiento paso a paso.} Se comprueba la pérdida de los tres pasos ($0.2941$, $0.1930$, $0.1443$) y los parámetros finales $w=1.3195$ y $b=0.1346$.
+\item \textbf{Probabilidades de las muestras sin etiqueta.} Se comprueban los valores $0.1365$, $0.3716$, $0.6888$ y $0.9412$.
+\item \textbf{Autoentrenamiento completo.} Se comprueba que se pseudoetiquetan los índices 2 y 5 con confianzas $0.8635$ y $0.9412$; que tras reentrenar se obtienen $w=1.3505$ y $b=0.0397$; que las confianzas restantes son $0.6537$ y $0.6715$; que \texttt{labeled\_iter\_} es $[0,0,1,-1,-1,1]$; que la condición de parada es \texttt{no\_change} y que se ejecuta una iteración.
+\end{enumerate}
+Estos valores coinciden con el cálculo manual y con un cálculo independiente hecho con un script que no usa las clases del modelo.
+
+\subsection{Pruebas unitarias}
+Las 39 pruebas se distribuyen en cuatro archivos (Tabla~\ref{tab:pruebas}).
+
+\begin{table}[t]
+\caption{Pruebas unitarias.}
+\label{tab:pruebas}
+\small
+\begin{tabular}{@{}lrp{3.6cm}@{}}
+\toprule
+Archivo & N.º & Propiedades verificadas \\
+\midrule
+\texttt{test\_regresion\_logistica} & 19 & Sigmoide, probabilidades, gradiente, convergencia, L2, parámetros, validación, referencia externa \\
+\texttt{test\_autoentrenamiento} & 13 & Etiquetas originales intactas, registro de iteraciones, umbral, criterios de parada \\
+\texttt{test\_ejemplo\_a\_mano} & 3 & Ejemplo de seis puntos \\
+\texttt{test\_simulador} & 4 & Tabla del simulador y ejecución de la aplicación \\
+\midrule
+Total & 39 & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Regresión logística.}
+\begin{itemize}
+\item La sigmoide toma los valores conocidos, es simétrica ($\sigma(-z)=1-\sigma(z)$), queda en $[0,1]$ y no desborda con valores extremos.
+\item Las probabilidades de cada fila suman 1, en el caso binario y en el multiclase.
+\item La pérdida inicial con pesos en cero es $\ln 2$ y la pérdida no aumenta entre iteraciones.
+\item El gradiente analítico coincide con un gradiente numérico por diferencias finitas, con y sin penalización L2.
+\item El gradiente es casi cero al converger.
+\item Distintas inicializaciones llegan a la misma solución; la misma semilla da el mismo resultado.
+\item La penalización L2 reduce la norma de los pesos.
+\item Los datos separables se clasifican sin error.
+\item Los datos mal formados (valores no finitos, formas incorrectas, una sola clase) producen un error explícito.
+\item Los métodos \texttt{get\_params} y \texttt{set\_params} funcionan y rechazan nombres inválidos.
+\item Sobre Breast Cancer, con $\lambda=0.01$, los pesos y el sesgo coinciden con los de \texttt{LogisticRegression} de scikit-learn con tolerancia $2\times 10^{-3}$ y las predicciones son idénticas. Esta prueba usa scikit-learn solo como referencia externa y no dentro del modelo.
+\end{itemize}
+
+\paragraph{Autoentrenamiento.}
+\begin{itemize}
+\item Las etiquetas originales no se modifican.
+\item \texttt{labeled\_iter\_} registra la iteración de etiquetado, y la confianza de las pseudoetiquetas cumple el umbral.
+\item El número de muestras etiquetadas no disminuye entre iteraciones.
+\item Con umbral muy alto no se asigna ninguna pseudoetiqueta y el resultado equivale al del modelo supervisado.
+\item Con umbral cero se etiqueta todo en la primera iteración.
+\item El criterio de los $k$ mejores asigna exactamente $k$ por iteración, y \texttt{max\_iter} se respeta.
+\item Sin muestras sin etiqueta no hay iteraciones.
+\item El clasificador base por omisión es la regresión logística propia.
+\item Con la misma semilla el resultado es reproducible.
+\item Los parámetros inválidos producen error.
+\end{itemize}
+
+\subsection{Conteo de parámetros}
+El número de parámetros de la regresión logística es $K(d+1)$. La Tabla~\ref{tab:parametros} compara el valor esperado con el que informa el atributo \texttt{n\_parametros\_}. Las pruebas comprueban Breast Cancer (31, con sesgo; 30, sin sesgo), Digits (650) y el caso de dos características (3). Los experimentos también registran este valor en cada corrida.
+
+\begin{table}[t]
+\caption{Parámetros de la regresión logística.}
+\label{tab:parametros}
+\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Conjunto & $d$ & $K$ & $K(d+1)$ & Informado \\
+\midrule
+Breast Cancer & 30 & 1 & 31 & 31 \\
+Moons, Circles, Blobs & 2 & 1 & 3 & 3 \\
+Digits & 64 & 10 & 650 & 650 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Notebooks}
+Se entregan dos notebooks que se ejecutaron de principio a fin con un núcleo de Jupyter sin errores:
+\begin{itemize}
+\item \texttt{notebooks/demo.ipynb} reproduce el ejemplo a mano, muestra el autoentrenamiento sobre Moons, compara los tres modelos, varía el umbral y ejecuta las pruebas. Dura menos de dos minutos.
+\item \texttt{notebooks/experimentos.ipynb} reproduce los experimentos en tres modos: rápido, a partir de los resultados guardados o completo.
+\end{itemize}

@@ -1,0 +1,54 @@
+\section{Simulador}\label{sec:simulador}
+El simulador es una aplicación de Streamlit que ejecuta el autoentrenamiento propio y muestra, iteración por iteración, qué muestras reciben pseudoetiqueta. Se encuentra en \texttt{simulador/app.py} y su lógica, separada de la interfaz, en \texttt{src/simulacion.py}, de modo que se puede probar sin Streamlit.
+
+\subsection{Ejecución}
+Desde la raíz del repositorio, con las dependencias de \texttt{requirements.txt} instaladas, se ejecuta un solo comando:
+\begin{lstlisting}[language=bash]
+streamlit run simulador/app.py
+\end{lstlisting}
+La aplicación no necesita conexión a Internet porque los conjuntos se generan con código. Una simulación con los valores por omisión tarda unos segundos, y una demostración completa, menos de dos minutos.
+
+\subsection{Controles}
+La barra lateral permite modificar los parámetros siguientes:
+\begin{itemize}
+\item Conjunto de datos: Lunas (Moons), Círculos (Circles) o Blobs.
+\item Porcentaje de etiquetas (1 a 30\,\%).
+\item Criterio de selección: umbral de confianza o $k$ mejores por iteración, con su umbral o $k$.
+\item Número máximo de iteraciones.
+\item Semilla.
+\item En la sección \emph{Datos y ruido}: ruido en las características, número de muestras y porcentaje de etiquetas iniciales erróneas.
+\end{itemize}
+Un control deslizante y los botones \emph{Anterior} y \emph{Siguiente} permiten recorrer las iteraciones.
+
+\subsection{Resultados que muestra}
+Para la iteración elegida se presentan dos gráficos: a la izquierda, las clases y la frontera de decisión (probabilidad $0.5$); a la derecha, las mismas muestras coloreadas según la iteración en que se etiquetaron. Debajo se muestran cuatro métricas: exactitud solo con las etiquetas, exactitud del autoentrenamiento, exactitud con todas las etiquetas y precisión de las pseudoetiquetas. También se incluyen una frase con el resumen (etiquetas originales, pseudoetiquetas asignadas, número de iteraciones y condición de parada), la curva de exactitud por iteración y una tabla con el detalle de cada iteración.
+
+\subsection{Ejemplos}
+Las Figuras~\ref{fig:sim1} y~\ref{fig:sim2} muestran la misma ejecución con Moons, 5\,\% de etiquetas, umbral $0.90$ y semilla 0: en la iteración 0 hay 20 etiquetas, y en la iteración 5 hay 282 (20 originales y 262 pseudoetiquetas). Las exactitudes son $0.828$ (solo etiquetas), $0.839$ (autoentrenamiento) y $0.867$ (todas las etiquetas); la precisión de las pseudoetiquetas es $0.977$ y el proceso termina porque ninguna muestra supera el umbral. La Figura~\ref{fig:sim3} muestra Circles: ninguna muestra supera el umbral con el primer modelo, no se asigna ninguna pseudoetiqueta y las tres exactitudes son $0.489$. El simulador informa en este caso que no hubo iteraciones.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/simulador_lunas_inicio.png}
+\caption{Simulador, Moons, iteración 0 (solo etiquetas originales).}
+\Description{Captura de la aplicación con la barra de parámetros, dos gráficos de puntos con la frontera de decisión y cuatro métricas.}
+\label{fig:sim1}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/simulador_lunas_final.png}
+\caption{Simulador, Moons, iteración 5 (final).}
+\Description{Captura de la aplicación en la iteración 5, con la mayoría de los puntos pseudoetiquetados y coloreados según la iteración.}
+\label{fig:sim2}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/simulador_circulos.png}
+\caption{Simulador, Circles: no se asignan pseudoetiquetas.}
+\Description{Captura de la aplicación con Circles, un aviso azul que indica que no hubo iteraciones y métricas iguales a 0.489.}
+\label{fig:sim3}
+\end{figure}
+
+\subsection{Verificación del simulador}
+La lógica se comprueba con cuatro pruebas: la tabla que se devuelve es coherente, la simulación es reproducible, se rechazan conjuntos no admitidos y la aplicación se ejecuta sin errores con el marco de pruebas de Streamlit. Además, la aplicación se abrió en un navegador real, se cambiaron controles y se obtuvieron las capturas de las figuras anteriores.

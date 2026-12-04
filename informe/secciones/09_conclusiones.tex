@@ -1,0 +1,38 @@
+\section{Discusión y conclusiones}\label{sec:conclusiones}
+
+\subsection{Discusión}
+Los resultados muestran que el autoentrenamiento no mejora el clasificador en todas las condiciones y que su efecto depende de la calidad de las primeras pseudoetiquetas y de las características de los datos.
+
+\paragraph{Cuando el método no aporta.} En Breast Cancer y Moons, con 1 a 20\,\% de etiquetas y los parámetros base, la diferencia con el modelo que solo usa las etiquetas es menor que $0.01$ y no es significativa (e1). Lo mismo ocurre al variar el umbral (e2), el ruido en las características (e5), el tamaño del conjunto sin etiqueta (e6) y el número de iteraciones (e8). En estos casos el clasificador lineal ya alcanza, con las etiquetas disponibles, una exactitud cercana a la que logra con todas las etiquetas (por ejemplo, $0.851$ frente a $0.870$ en Moons con 5\,\%), y queda poco margen para mejorar. En Circles el resultado se limita por el clasificador, no por el método: la regresión logística no separa círculos concéntricos ni siquiera con todas las etiquetas ($0.478$).
+
+\paragraph{Cuando el método perjudica.} Empeora con pocas etiquetas y muchas clases (Digits con 1 y 5\,\%, e1), con clases solapadas (e4), con clases desbalanceadas (e7, hasta $-0.152$ de exactitud balanceada) y con una regularización L2 fuerte (e9). En las dos primeras situaciones, la precisión de las pseudoetiquetas es alta (por ejemplo, $0.850$ en Digits con 1\,\%) pero el modelo resultante es peor. Esto indica que la precisión de las pseudoetiquetas, por sí sola, no basta para predecir si el método ayuda: también importa qué muestras se seleccionan. Esta explicación es una hipótesis; no se midió qué clases o regiones reciben las pseudoetiquetas.
+
+\paragraph{Cuando el método ayuda.} Mejora de forma significativa cuando las etiquetas iniciales tienen errores en Breast Cancer ($+0.036$ con 20\,\% de etiquetas erróneas, e3), y cuando el clasificador base no se regulariza ($+0.010$ en Breast Cancer y $+0.013$ en Moons, e9). Estas mejoras son pequeñas en términos absolutos y no se repiten en todos los conjuntos: Moons con etiquetas erróneas no mejora (e3). Las mejoras con clases separables son menores que $0.005$ y marginales (e4, e8).
+
+\paragraph{Sesgo de confirmación.} La Figura~\ref{fig:e11} muestra que, en Moons con 20\,\% de etiquetas erróneas, la precisión de las pseudoetiquetas acumuladas baja de $0.997$ a $0.944$ entre las iteraciones 1 y 7, y que la exactitud final es $0.016$ menor que la inicial. Este comportamiento es compatible con el refuerzo de errores descrito en la literatura \cite{arazo2020}. En Breast Cancer, en cambio, las pseudoetiquetas fueron más precisas que las etiquetas iniciales y el modelo mejoró. Por tanto, el sesgo de confirmación aparece en algunos conjuntos y no en todos.
+
+\paragraph{Relación con el aprendizaje activo.} En Breast Cancer, consultar 40 etiquetas por incertidumbre ($0.973$) superó al muestreo aleatorio ($0.950$) y al autoentrenamiento con un número similar de etiquetas. En Moons no hubo diferencia. El aprendizaje activo requiere una persona que etiquete, y el autoentrenamiento no, por lo que las dos estrategias responden a presupuestos distintos \cite{settles2009}.
+
+\subsection{Limitaciones}
+\begin{itemize}
+\item El clasificador base es lineal. Los resultados no se extienden a clasificadores no lineales.
+\item Los conjuntos son pequeños y de dos o tres tipos (generados, Breast Cancer, Digits). Digits en e1 usa solo 6 semillas.
+\item Se varió una variable por vez; no se estudiaron interacciones entre variables.
+\item Los 79 intervalos de confianza no tienen corrección por comparaciones múltiples; cuatro de las diferencias significativas son marginales.
+\item Las pseudoetiquetas, una vez asignadas, no se revisan. Otras variantes del método pueden comportarse distinto.
+\item Los hiperparámetros del clasificador base (tasa de aprendizaje, pasos, $\lambda$) no se optimizaron para cada conjunto.
+\item Las explicaciones de por qué el método empeora en Digits, en clases desbalanceadas y con $\lambda$ alto son hipótesis que no se comprobaron.
+\end{itemize}
+
+\subsection{Trabajo futuro}
+Se propone: (a) medir la distribución de clases de las pseudoetiquetas para comprobar las hipótesis anteriores; (b) incorporar un umbral por clase o ponderar las pseudoetiquetas por su confianza; (c) probar clasificadores base no lineales; (d) permitir que las pseudoetiquetas se revisen en iteraciones posteriores; (e) repetir el estudio con más conjuntos de datos reales.
+
+\subsection{Conclusiones}
+\begin{enumerate}
+\item Se implementó desde cero, solo con Python y NumPy, el autoentrenamiento con regresión logística, con la interfaz de scikit-learn, el valor $-1$ para las muestras sin etiqueta y el registro de la iteración de etiquetado de cada pseudoetiqueta.
+\item Se verificó la implementación: el ejemplo de seis puntos resuelto a mano se reproduce con tolerancia de $10^{-4}$, las 39 pruebas unitarias se aprueban, el gradiente analítico coincide con el numérico, el resultado coincide con el de scikit-learn y el número de parámetros es $K(d+1)$.
+\item En los once experimentos controlados, con 20 semillas, en Breast Cancer, Moons y Blobs separables, con etiquetas correctas, el autoentrenamiento no supera de forma apreciable al modelo supervisado con las mismas etiquetas. Mejora de forma significativa con etiquetas iniciales erróneas en Breast Cancer y sin regularización. Empeora con pocas etiquetas en Digits, con clases solapadas o desbalanceadas y con regularización fuerte.
+\item El umbral controla el compromiso entre la cantidad y la precisión de las pseudoetiquetas, pero en estos conjuntos no modificó de forma significativa la exactitud final.
+\item El simulador permite observar el proceso iteración por iteración y reproducir los casos principales con un solo comando.
+\end{enumerate}
+En resumen, en los conjuntos estudiados el autoentrenamiento produjo mejoras pequeñas en algunas condiciones y pérdidas en otras. Por ello, su resultado debe compararse siempre con el del modelo que usa solo las etiquetas disponibles.
