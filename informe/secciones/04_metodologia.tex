@@ -1,6 +1,26 @@
 \section{Metodología (CRISP-ML(Q))}\label{sec:metodologia}
 El trabajo sigue el modelo de proceso CRISP-ML(Q), que organiza un proyecto de aprendizaje automático en las fases de comprensión del problema y de los datos, preparación de datos, modelado, evaluación, despliegue, y monitoreo y mantenimiento, con aseguramiento de la calidad en cada fase \cite{studer2021}. A continuación se indica qué se hizo en cada una.
 
+\begin{table*}[t]
+\caption{Fases de CRISP-ML(Q) aplicadas, riesgos considerados y medidas de aseguramiento de la calidad.}
+\label{tab:crisp}
+\footnotesize
+\begin{tabular}{@{}p{3.0cm}p{4.8cm}p{4.0cm}p{4.8cm}@{}}
+\toprule
+Fase & Actividad & Riesgo considerado & Medida de aseguramiento \\
+\midrule
+Comprensión del problema y de los datos & Definir la pregunta: en qué condiciones mejora el autoentrenamiento a un clasificador con pocas etiquetas; elegir cinco conjuntos de datos & Concluir a partir de un solo tipo de datos & Conjuntos generados (control de variables) y reales (Breast Cancer, Digits); todos disponibles sin conexión \\
+Preparación de datos & Partición estratificada 70/30, estandarización y ocultamiento de etiquetas & Fuga de información del conjunto de prueba & La estandarización usa solo estadísticas del entrenamiento; la prueba no se usa para entrenar ni para elegir parámetros \\
+Modelado & Regresión logística propia, autoentrenamiento propio y tres modelos comparables & Errores de implementación & Ejemplo a mano, 39 pruebas unitarias, conteo de parámetros y comparación con scikit-learn (Sección~\ref{sec:verificacion}) \\
+Evaluación & Once experimentos controlados con una variable por vez & Diferencias debidas al azar & 20 semillas, media y desviación estándar, diferencia pareada con intervalo de confianza del 95\,\% \\
+Despliegue & Simulador interactivo y repositorio & No poder repetir los resultados & Un solo comando para el simulador; \texttt{requirements.txt} con versiones; semillas fijas \\
+Monitoreo y mantenimiento & Pruebas automáticas y notebooks ejecutados & Cambios de código que alteren los resultados & \texttt{pytest} y resultados guardados en \texttt{resultados/} para comparar \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+A continuación se indica qué se hizo en cada una.
+
 \subsection{Comprensión del problema y de los datos}
 El problema es medir en qué condiciones el autoentrenamiento mejora un clasificador cuando hay pocas etiquetas. Los datos se obtienen sin conexión a Internet. Se usan cinco conjuntos de clasificación (Tabla~\ref{tab:datos}). Dos vienen incluidos en scikit-learn \cite{pedregosa2011} (Breast Cancer y Digits) y tres se generan con una semilla fija (Moons, Circles y Blobs). Los conjuntos generados permiten controlar una variable por vez: el ruido, la separación entre clases, el tamaño y el desbalance.
 
@@ -32,6 +52,33 @@ Para cada semilla se ejecutan, en este orden, los pasos siguientes:
 \item Se ocultan las etiquetas del conjunto de entrenamiento, salvo una fracción elegida al azar de forma estratificada, con al menos una etiqueta por clase. Las muestras sin etiqueta se marcan con $-1$.
 \end{enumerate}
 La etiqueta verdadera de las muestras sin etiqueta se conserva fuera del modelo, solo para medir la precisión de las pseudoetiquetas.
+
+El número de muestras etiquetadas se calcula como
+\begin{equation}
+n_{\mathcal{L}}=\max\big(\mathrm{round}(f\,n),\,C\big),
+\end{equation}
+donde $f$ es la fracción de etiquetas, $n$ el tamaño del entrenamiento y $C$ el número de clases. Ese total se reparte entre las clases en proporción a su tamaño, con un mínimo de una etiqueta por clase. La Tabla~\ref{tab:particiones} muestra los tamaños que resultan con la semilla 0.
+
+\begin{table}[t]
+\caption{Tamaños de las particiones (semilla 0) y número de muestras etiquetadas según el porcentaje de etiquetas.}
+\label{tab:particiones}
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & & & \multicolumn{4}{c}{Etiquetadas} \\
+\cmidrule(l){4-7}
+Conjunto & Entren. & Prueba & 1\,\% & 5\,\% & 10\,\% & 20\,\% \\
+\midrule
+Breast Cancer & 398 & 171 & 4 & 20 & 40 & 80 \\
+Digits & 1257 & 540 & 10 & 60 & 127 & 250 \\
+Moons & 420 & 180 & 4 & 20 & 42 & 84 \\
+Circles & 420 & 180 & 4 & 20 & 42 & 84 \\
+Blobs & 420 & 180 & 4 & 20 & 42 & 84 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Con 1\,\% de etiquetas, Digits conserva 10 etiquetas, una por clase, porque el mínimo por clase prevalece sobre el porcentaje. En Breast Cancer la clase mayoritaria representa $62.8\,\%$ del entrenamiento y en Digits la mayor clase representa $10.2\,\%$. Los demás conjuntos están balanceados.
 
 \subsection{Modelado}
 Se comparan tres modelos sobre las mismas particiones:

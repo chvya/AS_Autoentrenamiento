@@ -1,7 +1,7 @@
 \section{Implementación}\label{sec:implementacion}
 
 \subsection{Reglas y estructura}
-El modelo está en el archivo \texttt{src/modelo\_propio.py} y solo importa la biblioteca estándar de Python y NumPy \cite{harris2020}. La biblioteca scikit-learn se usa únicamente para cargar o generar datos, dividir las particiones y calcular métricas \cite{pedregosa2011}, y como referencia externa en una prueba. Las clases siguen la interfaz de scikit-learn: \texttt{fit}, \texttt{predict}, \texttt{predict\_proba}, \texttt{score}, \texttt{get\_params} y \texttt{set\_params}. Los atributos aprendidos terminan en guion bajo, por ejemplo \texttt{coef\_}. La Tabla~\ref{tab:modulos} indica el contenido de cada módulo.
+El modelo está en el archivo \texttt{src/modelo\_propio.py} y solo importa la biblioteca estándar de Python y NumPy. La biblioteca scikit-learn se usa únicamente para cargar o generar datos, dividir las particiones y calcular métricas \cite{pedregosa2011}, y como referencia externa en una prueba. Las clases siguen la interfaz de scikit-learn: \texttt{fit}, \texttt{predict}, \texttt{predict\_proba}, \texttt{score}, \texttt{get\_params} y \texttt{set\_params}. Los atributos aprendidos terminan en guion bajo, por ejemplo \texttt{coef\_}. La Tabla~\ref{tab:modulos} indica el contenido de cada módulo.
 
 \begin{table}[t]
 \caption{Módulos del repositorio.}
@@ -21,6 +21,42 @@ Archivo & Contenido \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Interfaz pública}
+La Tabla~\ref{tab:interfaz} lista los parámetros del constructor y los atributos que se crean al ajustar. Los parámetros se leen y se modifican con \texttt{get\_params} y \texttt{set\_params}, como en scikit-learn.
+
+\begin{table*}[t]
+\caption{Parámetros y atributos de las clases del modelo.}
+\label{tab:interfaz}
+\footnotesize
+\begin{tabular}{@{}p{3.0cm}p{6.3cm}p{7.7cm}@{}}
+\toprule
+Clase & Parámetros (valor por omisión) & Atributos tras \texttt{fit} \\
+\midrule
+\texttt{EstandarizadorPropio} & --- & \texttt{media\_}, \texttt{escala\_} \\
+\texttt{RegresionLogisticaPropia} & \texttt{learning\_rate} (0.1), \texttt{max\_iter} (1000), \texttt{tol} ($10^{-6}$), \texttt{l2} (0), \texttt{fit\_intercept} (\texttt{True}), \texttt{init\_std} (0), \texttt{random\_state} (\texttt{None}) & \texttt{classes\_}, \texttt{coef\_}, \texttt{intercept\_}, \texttt{n\_iter\_}, \texttt{converged\_}, \texttt{loss\_history\_}, \texttt{historial\_}, \texttt{n\_parametros\_} \\
+\texttt{AutoEntrenamientoPropio} & \texttt{base\_estimator} (\texttt{None}), \texttt{threshold} (0.75), \texttt{criterion} (\texttt{"threshold"}), \texttt{k\_best} (10), \texttt{max\_iter} (10), \texttt{random\_state} (\texttt{None}) & \texttt{estimator\_}, \texttt{classes\_}, \texttt{transduction\_}, \texttt{labeled\_iter\_}, \texttt{n\_iter\_}, \texttt{termination\_condition\_}, \texttt{historial\_}, \texttt{n\_parametros\_} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Ambas clases ofrecen \texttt{predict}, \texttt{predict\_proba} y \texttt{score}. La regresión logística ofrece además \texttt{decision\_function}, que devuelve los puntajes lineales $z=\mathbf{w}^\top\mathbf{x}+b$. Antes de ajustar, estos métodos lanzan un error indicando que se debe llamar primero a \texttt{fit}.
+
+\subsection{Estandarización y ocultamiento de etiquetas}
+La clase \texttt{EstandarizadorPropio} guarda la media y la desviación estándar de las columnas del conjunto de entrenamiento y las aplica a cualquier otro conjunto. El ocultamiento de etiquetas está en \texttt{src/datos.py}; elige las etiquetas que se conservan por clase, en proporción a su tamaño y con un mínimo por clase:
+\begin{lstlisting}[language=Python]
+n_total = max(int(round(fraccion * len(y))),
+              minimo_por_clase * len(clases))
+for c in clases:
+    idx = np.flatnonzero(y == c)
+    cuota = max(minimo_por_clase,
+                int(round(n_total * len(idx) / len(y))))
+    cuota = min(cuota, len(idx))
+    elegidos.append(rng.choice(idx, size=cuota,
+                               replace=False))
+parcial = np.full_like(y, SIN_ETIQUETA)   # -1
+parcial[np.concatenate(elegidos)] = y[np.concatenate(elegidos)]
+\end{lstlisting}
 
 \subsection{Sigmoide}
 La función se evalúa por ramas según el signo de $z$ para evitar el desbordamiento de \texttt{exp} con valores grandes en valor absoluto.
@@ -69,6 +105,15 @@ for t in range(1, self.max_iter + 1):
 \end{lstlisting}
 El número de parámetros aprendidos es $K\,(d+1)$ con sesgo, donde $K$ es el número de problemas binarios (1 si hay dos clases) y $d$ el número de características. Se expone como \texttt{n\_parametros\_}.
 
+Para la predicción, con dos clases se devuelven las columnas $[1-p,\;p]$. Con más de dos clases se calcula la probabilidad de cada clasificador uno contra el resto y se normaliza para que cada fila sume 1:
+\begin{lstlisting}[language=Python]
+def predict_proba(self, X):
+    P = sigmoide(X @ self.coef_.T + self.intercept_)
+    if P.shape[1] == 1:
+        return np.column_stack([1.0 - P[:, 0], P[:, 0]])
+    return P / P.sum(axis=1, keepdims=True)
+\end{lstlisting}
+
 \subsection{Autoentrenamiento propio}
 La clase \texttt{AutoEntrenamientoPropio} recibe un clasificador base (por omisión, la regresión logística propia) y los parámetros \texttt{threshold}, \texttt{criterion}, \texttt{k\_best}, \texttt{max\_iter} y \texttt{random\_state}. Las muestras sin etiqueta se marcan con $-1$ en $y$, como en scikit-learn. El ciclo principal es:
 \begin{lstlisting}[language=Python]
@@ -103,6 +148,30 @@ Las decisiones de diseño son las siguientes:
 \item El atributo \texttt{termination\_condition\_} toma los valores \texttt{max\_iter}, \texttt{no\_change} o \texttt{all\_labeled}.
 \item El número de parámetros aprendidos del autoentrenamiento es el del clasificador base final. El umbral, $k$ y el número de iteraciones son hiperparámetros y no se cuentan.
 \end{itemize}
+
+\subsection{Costo computacional medido}\label{sec:costo}
+La Tabla~\ref{tab:costo} presenta el tiempo de ajuste de los tres modelos con la configuración base y 5\,\% de etiquetas, promediado sobre 10 semillas, y el número de pasos del descenso por gradiente. Las mediciones se hicieron en una sola máquina virtual con Linux, Python 3.10 y NumPy 2.2.6, de modo que son una referencia relativa y no un valor absoluto. El código está en \texttt{src/analisis\_complementario.py}.
+
+\begin{table*}[t]
+\caption{Tiempo de ajuste (ms) y pasos del descenso por gradiente (media de 10 semillas, 5\,\% de etiquetas).}
+\label{tab:costo}
+\footnotesize
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+ & & & \multicolumn{3}{c}{Tiempo (ms)} & & \multicolumn{3}{c}{Pasos del descenso} \\
+\cmidrule(lr){4-6}\cmidrule(l){8-10}
+Conjunto & Entren. & Etiq. & Solo etiq. & Auto & Todas & Iter. auto & Solo etiq. & Auto (final) & Todas \\
+\midrule
+Breast Cancer & 398 & 20 & 47.2 & 354.4 & 38.2 & 5.0 & 454.8 & 431.7 & 254.4 \\
+Digits & 1257 & 60 & 91.6 & 2222.4 & 715.2 & 8.2 & 500.0 & 500.0 & 500.0 \\
+Moons & 420 & 20 & 25.4 & 157.2 & 19.0 & 4.6 & 196.8 & 188.0 & 125.3 \\
+Circles & 420 & 20 & 5.8 & 32.6 & 2.4 & 1.8 & 47.8 & 63.0 & 14.7 \\
+Blobs & 420 & 20 & 25.9 & 59.1 & 28.9 & 1.5 & 240.6 & 188.5 & 188.5 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+El autoentrenamiento tarda entre 2.3 y 24.3 veces más que el ajuste con solo las etiquetadas (2.3 en Blobs, 5.6 en Circles, 6.2 en Moons, 7.5 en Breast Cancer y 24.3 en Digits). Este aumento es consecuencia de dos decisiones de diseño: el clasificador se entrena de nuevo en cada iteración, con pesos iniciales en cero, y el conjunto de entrenamiento crece con las pseudoetiquetas. En Digits, los tres modelos agotan los 500 pasos del descenso en todas las semillas, es decir, el entrenamiento se detuvo por el tope de pasos y no por la tolerancia. Por ello, los resultados de Digits corresponden a un clasificador que puede no haber convergido, y esto es una limitación del estudio (Sección~\ref{sec:conclusiones}).
 
 \subsection{Reproducibilidad}
 Las semillas 0 a 19 controlan la generación de datos, la partición y el ocultamiento de etiquetas. El archivo \texttt{requirements.txt} fija las versiones de las bibliotecas (NumPy 2.2.6, pandas 2.3.3, Matplotlib 3.10.9, scikit-learn 1.7.2, SciPy 1.15.3, Streamlit 1.65.0, pytest 9.2.0, entre otras). Los comandos para repetir las pruebas, los experimentos y el simulador están en el archivo \texttt{README.md} del repositorio.

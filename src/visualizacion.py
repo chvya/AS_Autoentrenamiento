@@ -295,3 +295,74 @@ def dibujar_por_iteracion(ax, X, y_parcial, auto, k, resolucion=200, cmap="virid
     ax.set_yticks([])
     ax.grid(False)
     return mapa
+
+
+# ---------------------------------------------------------------------------
+# Figuras de e5 a e9 (las tablas correspondientes están en el informe)
+# ---------------------------------------------------------------------------
+def _lineas(ax, df, x, prefijo="acc", escala_x=None):
+    for clave in ("sup_etiq", "auto", "sup_total"):
+        g = df.groupby(x)[f"{prefijo}_{clave}"].agg(["mean", "std"])
+        ax.errorbar(g.index, g["mean"], yerr=g["std"], capsize=2, lw=1.2, ms=4, **ESTILO[clave])
+    if escala_x:
+        ax.set_xscale(escala_x)
+
+
+def fig_ruido_tamano(df_e5, df_e6):
+    """e5 (ruido en las características, Moons) y e6 (tamaño del conjunto, Moons y Blobs)."""
+    fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.2))
+    _lineas(axes[0], df_e5[df_e5.dataset == "moons"], "ruido")
+    axes[0].set_title("e5. Moons")
+    axes[0].set_xlabel("Ruido en las características")
+    axes[0].set_xticks([0.05, 0.2, 0.4])
+    axes[0].set_ylabel("Exactitud de prueba")
+    for ax, ds in zip(axes[1:], ("moons", "blobs")):
+        _lineas(ax, df_e6[df_e6.dataset == ds], "n_muestras", escala_x="log")
+        ax.set_title(f"e6. {NOMBRE_DATASET[ds]}")
+        ax.set_xlabel("Muestras (10 etiquetas fijas)")
+        ax.set_xticks([150, 300, 600, 1200])
+        ax.set_xticklabels(["150", "300", "600", "1200"])
+        ax.minorticks_off()
+    manejadores, etiquetas = axes[0].get_legend_handles_labels()
+    fig.legend(manejadores, etiquetas, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.07))
+    fig.tight_layout()
+    return fig
+
+
+def fig_desbalance_regularizacion(df_e7, df_e9):
+    """e7 (exactitud balanceada según la clase minoritaria) y e9 (regularización L2)."""
+    fig, axes = plt.subplots(1, 4, figsize=(7.0, 2.2))
+    for ax, ds in zip(axes[:2], ("moons", "blobs")):
+        _lineas(ax, df_e7[df_e7.dataset == ds], "desbalance", prefijo="bal")
+        ax.set_title(f"e7. {NOMBRE_DATASET[ds]}")
+        ax.set_xlabel("Clase minoritaria")
+        ax.set_xticks([0.1, 0.3, 0.5])
+    axes[0].set_ylabel("Exactitud balanceada")
+    for ax, ds in zip(axes[2:], ("breast_cancer", "moons")):
+        sub = df_e9[df_e9.dataset == ds].copy()
+        sub["l2_pos"] = sub.l2.map({0.0: 0, 0.01: 1, 0.1: 2, 1.0: 3})
+        _lineas(ax, sub, "l2_pos")
+        ax.set_title(f"e9. {NOMBRE_DATASET[ds]}")
+        ax.set_xlabel(r"Coeficiente $\lambda$ de L2")
+        ax.set_xticks([0, 1, 2, 3])
+        ax.set_xticklabels(["0", "0.01", "0.1", "1"])
+    axes[2].set_ylabel("Exactitud de prueba")
+    manejadores, etiquetas = axes[0].get_legend_handles_labels()
+    fig.legend(manejadores, etiquetas, loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.07))
+    fig.tight_layout()
+    return fig
+
+
+def generar_figuras_complementarias(carpeta="resultados"):
+    """Crea las figuras de e5 a e9 en ``<carpeta>/figuras`` (PDF y PNG)."""
+    leer = lambda n: pd.read_csv(os.path.join(carpeta, f"{n}.csv"))
+    destino = os.path.join(carpeta, "figuras")
+    guardar(fig_ruido_tamano(leer("e5_ruido_caracteristicas"), leer("e6_tamano")),
+            os.path.join(destino, "fig_ruido_tamano"))
+    guardar(fig_desbalance_regularizacion(leer("e7_desbalance"), leer("e9_regularizacion")),
+            os.path.join(destino, "fig_desbalance_regularizacion"))
+
+
+if __name__ == "__main__":
+    import sys
+    generar_figuras_complementarias(sys.argv[1] if len(sys.argv) > 1 else "resultados")

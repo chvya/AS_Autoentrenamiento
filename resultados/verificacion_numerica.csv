@@ -1,0 +1,8 @@
+prueba,valor,descripcion
+"gradiente, lambda=0.0",5.578551509621832e-11,error absoluto máximo frente a diferencias finitas centrales
+"gradiente, lambda=0.01",2.399035414768491e-10,error absoluto máximo frente a diferencias finitas centrales
+"gradiente, lambda=0.1",1.1168954650031537e-10,error absoluto máximo frente a diferencias finitas centrales
+coeficientes frente a scikit-learn,1.4604053030886632e-05,diferencia absoluta máxima en los 30 coeficientes
+sesgo frente a scikit-learn,1.1489176650059107e-06,diferencia absoluta del sesgo
+predicciones frente a scikit-learn,1.0,proporción de predicciones iguales (569 muestras)
+pasos de descenso hasta converger,1575.0,"tolerancia 1e-13, tasa 0.5, tope de 20000 pasos"

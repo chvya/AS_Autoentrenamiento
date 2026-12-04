@@ -78,6 +78,29 @@ Digits & 64 & 10 & 650 & 650 \\
 \end{tabular}
 \end{table}
 
+\subsection{Verificación numérica del gradiente y comparación externa}\label{sec:numerica}
+Además de las pruebas con tolerancia, se calcularon las diferencias reales (archivo \texttt{verificacion\_numerica.csv} de la carpeta de resultados, generado por \texttt{analisis\_complementario.py}). La Tabla~\ref{tab:numerica} muestra que el gradiente analítico difiere del calculado por diferencias finitas en menos de $3\times10^{-10}$, y que los coeficientes propios difieren de los de la regresión logística de scikit-learn en menos de $1.5\times10^{-5}$, valores muy inferiores a la tolerancia de $2\times10^{-3}$ de la prueba. Las predicciones coinciden en las 569 muestras. La biblioteca scikit-learn se usa solo en esta comparación y nunca dentro de las clases del modelo: el archivo \texttt{src/modelo\_propio.py} importa únicamente \texttt{numpy} y módulos de la biblioteca estándar, lo que se comprobó revisando sus importaciones. Esto es importante porque la guía considera no presentados C3 y C4 si el modelo propio llama a una implementación existente.
+
+\begin{table}[t]
+\caption{Verificación numérica del modelo propio.}
+\label{tab:numerica}
+\footnotesize
+\begin{tabular}{@{}p{4.4cm}r@{}}
+\toprule
+Comprobación & Valor \\
+\midrule
+Gradiente, $\lambda=0$ (error absoluto máx.) & $5.6\times10^{-11}$ \\
+Gradiente, $\lambda=0.01$ & $2.4\times10^{-10}$ \\
+Gradiente, $\lambda=0.1$ & $1.1\times10^{-10}$ \\
+Coeficientes frente a scikit-learn (dif. máx.) & $1.5\times10^{-5}$ \\
+Sesgo frente a scikit-learn & $1.1\times10^{-6}$ \\
+Predicciones iguales (569 muestras) & 100\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Para el entrenamiento propio con tolerancia $10^{-13}$ y tasa de aprendizaje $0.5$ se necesitaron 1575 pasos para converger en Breast Cancer, frente a los 500 pasos de la configuración base de los experimentos. La configuración base de los experimentos usa tolerancia $10^{-6}$ y un máximo de 500 pasos, por lo que sus modelos son una aproximación al mínimo de la pérdida y no el óptimo exacto.
+
 \subsection{Notebooks}
 Se entregan dos notebooks que se ejecutaron de principio a fin con un núcleo de Jupyter sin errores:
 \begin{itemize}

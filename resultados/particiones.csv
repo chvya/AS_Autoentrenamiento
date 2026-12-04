@@ -1,0 +1,6 @@
+dataset,n_entrenamiento,n_prueba,n_clases,prop_clase_mayoritaria,etiquetadas_1pct,etiquetadas_5pct,etiquetadas_10pct,etiquetadas_20pct
+breast_cancer,398,171,2,0.628140703517588,4,20,40,80
+digits,1257,540,10,0.10182975338106603,10,60,127,250
+moons,420,180,2,0.5,4,20,42,84
+circles,420,180,2,0.5,4,20,42,84
+blobs,420,180,2,0.5,4,20,42,84

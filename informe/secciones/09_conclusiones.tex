@@ -21,8 +21,49 @@ Los resultados muestran que el autoentrenamiento no mejora el clasificador en to
 \item Los 79 intervalos de confianza no tienen corrección por comparaciones múltiples; cuatro de las diferencias significativas son marginales.
 \item Las pseudoetiquetas, una vez asignadas, no se revisan. Otras variantes del método pueden comportarse distinto.
 \item Los hiperparámetros del clasificador base (tasa de aprendizaje, pasos, $\lambda$) no se optimizaron para cada conjunto.
+\item En Digits, el descenso por gradiente agota los 500 pasos en todas las semillas, por lo que el clasificador base puede no haber convergido (Sección~\ref{sec:costo}).
+\item Los tiempos de la Tabla~\ref{tab:costo} se midieron en una sola máquina y sirven solo como referencia relativa.
 \item Las explicaciones de por qué el método empeora en Digits, en clases desbalanceadas y con $\lambda$ alto son hipótesis que no se comprobaron.
 \end{itemize}
+
+\subsection{Efecto esperado de un cambio de parámetros}
+La Tabla~\ref{tab:efectos} resume, para los cambios que se pueden hacer en el simulador o en el código, el efecto que se observó en los experimentos. Sirve para anticipar el resultado de un cambio antes de ejecutarlo. Los efectos corresponden a las condiciones estudiadas y no se garantizan fuera de ellas.
+
+\begin{table*}[t]
+\caption{Efecto observado al cambiar una variable (con las demás en la configuración base).}
+\label{tab:efectos}
+\footnotesize
+\begin{tabular}{@{}p{3.6cm}p{5.5cm}p{3.2cm}p{4.2cm}@{}}
+\toprule
+Cambio & Efecto observado en la exactitud & Efecto en las pseudoetiquetas & Experimento \\
+\midrule
+Subir el umbral de $0.5$ a $0.99$ & Casi no cambia (diferencias de $0.000$ a $0.006$ respecto del modelo supervisado) & Menos muestras ($1.00\to0.57$ en Breast Cancer) y mayor precisión ($0.933\to0.992$) & e2 \\
+Aumentar las etiquetas de 1 a 20\,\% & Mejora el modelo supervisado y el autoentrenamiento, salvo en Circles; la diferencia entre ambos se mantiene cerca de cero salvo en Digits & La precisión de las pseudoetiquetas sube con las etiquetas (Moons: $0.872\to0.977$) & e1 \\
+Invertir 20\,\% de las etiquetas iniciales & Empeora el modelo supervisado y el autoentrenamiento; este último supera al supervisado en Breast Cancer ($+0.036$) y no en Moons & Menor precisión ($0.930$ en Breast Cancer, $0.945$ en Moons) & e3, e11 \\
+Reducir la clase minoritaria a 10\,\% & Baja la exactitud balanceada; el autoentrenamiento pierde más ($-0.144$ en Moons) & No se midió por clase & e7 \\
+Poner $\lambda=0$ & Mejora pequeña y significativa del autoentrenamiento ($+0.010$ y $+0.013$) & Sin cambio relevante & e9 \\
+Poner $\lambda=1$ & Empeora mucho en Breast Cancer ($-0.220$); en Moons no se asigna ninguna pseudoetiqueta & Ninguna muestra supera $0.9$ en Moons & e9 \\
+Cambiar a Circles & Exactitud cercana a $0.5$ con cualquier modelo (límite del clasificador lineal) & Casi ninguna con 10 y 20\,\% de etiquetas & e1, e4 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Amenazas a la validez}
+\paragraph{Validez interna.} Los tres modelos comparten las particiones de cada semilla, de modo que las diferencias pareadas no se deben a datos distintos. El código se verificó con el ejemplo a mano, las pruebas unitarias y la comparación con scikit-learn, pero los hiperparámetros del clasificador base no se ajustaron por conjunto, y en Digits el entrenamiento se detiene por el máximo de pasos.
+\paragraph{Validez externa.} Se usaron cinco conjuntos, tres de ellos sintéticos de dos características, y un solo clasificador base lineal. Los resultados no permiten afirmar el comportamiento con otros datos, con clasificadores no lineales ni con redes profundas, como las que usan las aplicaciones documentadas \cite{xie2020}.
+\paragraph{Validez de constructo.} La exactitud en el conjunto de prueba mide el desempeño final, y la precisión de las pseudoetiquetas se calcula con las etiquetas verdaderas, que el modelo no ve. En el experimento de desbalance se usa la exactitud balanceada; con otras métricas las conclusiones podrían cambiar.
+\paragraph{Validez estadística.} Con 20 semillas el intervalo de confianza $t$ supone que las diferencias pareadas tienen una distribución aproximadamente normal. Se calcularon 79 intervalos sin corrección por comparaciones múltiples, y Digits en e1 tiene solo 6 semillas, por lo que su potencia es menor.
+
+\subsection{Recomendaciones de uso}
+A partir de los resultados, y solo para las condiciones estudiadas, se proponen las siguientes pautas:
+\begin{enumerate}
+\item Comparar siempre el autoentrenamiento con el modelo que usa solo las etiquetas disponibles, sobre la misma partición, antes de adoptarlo.
+\item No esperar mejoras cuando el clasificador con pocas etiquetas ya se acerca al del conjunto completo y las clases están separadas (Breast Cancer, Moons y Blobs separables).
+\item Evitarlo, o comprobarlo con cuidado, cuando hay pocas etiquetas y muchas clases (Digits con 1 y 5\,\%), cuando las clases están desbalanceadas (e7) o solapadas (e4).
+\item Elegir el umbral según el compromiso deseado: con umbral alto se pseudoetiquetan menos muestras, con mayor precisión; en estos conjuntos la exactitud final cambió poco con el umbral (e2).
+\item Evitar una regularización L2 fuerte en el clasificador base (e9).
+\item Si existe presupuesto para etiquetar, considerar el aprendizaje activo (e10).
+\end{enumerate}
 
 \subsection{Trabajo futuro}
 Se propone: (a) medir la distribución de clases de las pseudoetiquetas para comprobar las hipótesis anteriores; (b) incorporar un umbral por clase o ponderar las pseudoetiquetas por su confianza; (c) probar clasificadores base no lineales; (d) permitir que las pseudoetiquetas se revisen en iteraciones posteriores; (e) repetir el estudio con más conjuntos de datos reales.

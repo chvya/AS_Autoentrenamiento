@@ -31,7 +31,8 @@ AS_Autoentrenamiento/
 │   ├── experimentos.py        Experimentos e1 a e11 (línea de comandos)
 │   ├── aprendizaje_activo.py  Comparación con muestreo por incertidumbre (e10)
 │   ├── simulacion.py          Lógica del simulador
-│   ├── visualizacion.py       Gráficas con matplotlib
+│   ├── visualizacion.py       Gráficas con matplotlib (figuras de e1 a e11)
+│   ├── analisis_complementario.py  Particiones, costo de cómputo, verificación numérica y condiciones de parada
 │   └── tablas.py              Generación de tablas para el informe y resumen.md
 ├── simulador/                 Simulador en Streamlit (app.py) y capturas de pantalla
 ├── tests/                     39 pruebas unitarias (pytest)
@@ -66,6 +67,8 @@ El modelo (`src/modelo_propio.py`) usa únicamente Python y NumPy. scikit-learn 
 | Pruebas unitarias (39) | `python -m pytest` |
 | Experimentos completos (20 semillas) | `python -m src.experimentos --semillas 20 --salida resultados` |
 | Experimentos rápidos (3 semillas, sin dígitos) | `python -m src.experimentos --rapido --salida resultados_rapido` |
+| Análisis complementarios (tamaños, costo, verificación numérica) | `python -m src.analisis_complementario --salida resultados` |
+| Figuras de e5 a e9 | `python -m src.visualizacion resultados` |
 | Un experimento concreto | `python -m src.experimentos --solo e2_umbral` (nombres según los CSV de `resultados/`) |
 | Cuaderno de demostración | `jupyter notebook notebooks/demo.ipynb` |
 | Cuaderno de experimentos | `jupyter notebook notebooks/experimentos.ipynb` |
@@ -141,7 +144,7 @@ Resultados principales (detalle completo en `resultados/resumen.md` y en el info
 
 ## 8. Informe y presentación
 
-- Informe en LaTeX (plantilla acmart, referencias IEEE): `informe/main.tex`; PDF compilado en `informe/Informe_Grupo5_Autoentrenamiento.pdf`. Para compilar: `cd informe && pdflatex main && bibtex main && pdflatex main && pdflatex main`, o subir la carpeta a Overleaf.
+- Informe en LaTeX (20 páginas, plantilla acmart, 15 referencias IEEE): `informe/main.tex`; PDF compilado en `informe/Informe_Grupo5_Autoentrenamiento.pdf`. Para compilar: `cd informe && pdflatex main && bibtex main && pdflatex main && pdflatex main`, o subir la carpeta a Overleaf.
 - Presentación (15 diapositivas, empieza por C1): `presentacion/Presentacion_Grupo5_Autoentrenamiento.pptx` y su PDF.
 
 ## 9. Reproducibilidad
@@ -153,4 +156,4 @@ Resultados principales (detalle completo en `resultados/resumen.md` y en el info
 
 ## 10. Referencias principales
 
-La lista completa (16 referencias, con enlaces de acceso libre) está en el informe. Incluye a van Engelen y Hoos (2020), Zhu (2005), Yarowsky (1995), Triguero et al. (2015), Arazo et al. (2020), Settles (2009), Studer et al. (2021), Xie et al. (2020), Estrella (2024), Toscano (2024), Majumder et al. (2024), Catal (2014) y Jaramillo-Garzón et al. (2016).
+La lista completa (15 referencias, con enlaces de acceso libre) está en el informe. Incluye a van Engelen y Hoos (2020), Zhu (2005), Yarowsky (1995), Triguero et al. (2015), Arazo et al. (2020), Settles (2009), Studer et al. (2021), Xie et al. (2020), Estrella (2024), Toscano (2024), Majumder et al. (2024), Catal (2014) y Jaramillo-Garzón et al. (2016).

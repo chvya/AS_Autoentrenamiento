@@ -11,6 +11,17 @@ El autoentrenamiento pertenece a los métodos semisupervisados de tipo envoltura
 \end{enumerate}
 Las etiquetas originales nunca se modifican. En la implementación de este trabajo, una pseudoetiqueta asignada tampoco se revisa en iteraciones posteriores.
 
+\subsection{Tipo de problema, entradas y salidas}
+El método resuelve problemas de clasificación supervisada en los que solo una parte pequeña de las muestras tiene etiqueta. Por su tipo de aprendizaje, ocupa una posición intermedia entre el aprendizaje supervisado, que exige etiquetar todas las muestras, y el no supervisado, que no usa etiquetas \cite{vanengelen2020,zhu2005}. En la implementación de este trabajo, las entradas y las salidas son las siguientes:
+\begin{itemize}
+\item \textbf{Entradas.} Una matriz $X$ de $n$ muestras con $d$ características numéricas, un vector $y$ de $n$ elementos con la clase de las muestras etiquetadas y el valor $-1$ en las muestras sin etiqueta, y los hiperparámetros: umbral $\tau$, criterio de selección (umbral o $k$ mejores), número máximo de iteraciones y los del clasificador base.
+\item \textbf{Salidas.} Un clasificador entrenado que predice la clase (\texttt{predict}) y las probabilidades por clase (\texttt{predict\_proba}); la etiqueta final de cada muestra del conjunto de entrenamiento (\texttt{transduction\_}, con $-1$ si nunca se etiquetó); la iteración en que se etiquetó cada muestra (\texttt{labeled\_iter\_}); y la condición de parada (\texttt{termination\_condition\_}).
+\end{itemize}
+Como el método es de tipo envoltura, el clasificador base puede ser cualquiera que entregue probabilidades. En este trabajo se usa la regresión logística propia.
+
+\subsection{Ventajas y limitaciones}
+Las ventajas del autoentrenamiento son su sencillez, que no exige modificar el clasificador base ni su función de pérdida, y que no requiere que una persona etiquete las muestras adicionales. Sus limitaciones son tres. Primero, depende de que la confianza del clasificador sea una buena medida de la probabilidad de acierto. Segundo, una pseudoetiqueta errónea se refuerza en las iteraciones siguientes (sesgo de confirmación). Tercero, aumenta el costo de cálculo, porque el clasificador se entrena de nuevo en cada iteración (Sección~\ref{sec:costo}). Además, introduce hiperparámetros propios (umbral, criterio y número de iteraciones) que se deben elegir.
+
 \subsection{Aplicaciones documentadas}
 Se documentan cinco usos reales. Los dos primeros son de contexto local (Ecuador) y el tercero pertenece a la ingeniería de software, como pide la guía del trabajo.
 

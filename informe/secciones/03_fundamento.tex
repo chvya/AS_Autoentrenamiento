@@ -63,6 +63,37 @@ Con el criterio de los $k$ mejores, $S_t$ contiene las $k$ muestras de mayor $c(
 \end{equation}
 y se entrena $f_{t+1}$ con $\mathcal{L}_{t+1}$. El algoritmo termina en alguno de estos casos: (a) $S_t=\emptyset$ (condición \texttt{no\_change}); (b) $\mathcal{U}_t=\emptyset$ (condición \texttt{all\_labeled}); (c) se alcanza el máximo de iteraciones (condición \texttt{max\_iter}). La iteración en que se asigna cada pseudoetiqueta se guarda en el atributo \texttt{labeled\_iter\_}.
 
+\subsection{Algoritmo y complejidad}\label{sec:algoritmo}
+El procedimiento completo se resume en la Figura~\ref{alg:auto}, que corresponde al ciclo implementado en la Sección~\ref{sec:implementacion}.
+
+\begin{figure}[t]
+\small
+\begin{lstlisting}[basicstyle=\ttfamily\scriptsize,frame=single]
+Entrada: X (n x d), y (n; -1 = sin etiqueta),
+         clasificador base f, umbral tau (o k), I_max
+1  L <- {i : y_i != -1};  U <- {i : y_i = -1}
+2  etiqueta_i <- y_i  y  iter_i <- 0  para i en L
+3  entrenar f con (X_L, etiqueta_L)
+4  para t = 1, ..., I_max:
+5     si U es vacio: parar (all_labeled)
+6     P <- f.predict_proba(X_U)
+7     c_i <- max_k P_ik ;  yhat_i <- argmax_k P_ik
+8     S <- {i en U : c_i >= tau}  (o las k de mayor c)
+9     si S es vacio: parar (no_change)
+10    etiqueta_i <- yhat_i ; iter_i <- t  para i en S
+11    L <- L u S ;  U <- U \ S
+12    entrenar de nuevo f con (X_L, etiqueta_L)
+13 devolver f, etiqueta, iter
+\end{lstlisting}
+\caption{Algoritmo de autoentrenamiento con pseudoetiquetas.}
+\label{alg:auto}
+\Description{Pseudocódigo numerado del algoritmo de autoentrenamiento: entrenamiento inicial, cálculo de confianza, selección, asignación de pseudoetiquetas y reentrenamiento.}
+\end{figure}
+
+La pérdida de la regresión logística, entropía cruzada más la penalización $\tfrac{\lambda}{2}\lVert\mathbf{w}\rVert^2$, es convexa en $(\mathbf{w},b)$ y, con $\lambda>0$, estrictamente convexa en $\mathbf{w}$. Por ello, el descenso por gradiente con un paso suficientemente pequeño no queda atrapado en mínimos locales. En la práctica, el entrenamiento se detiene cuando la disminución de la pérdida es menor que una tolerancia o cuando se agota el número máximo de pasos, y este segundo caso ocurre en algunos experimentos (Sección~\ref{sec:costo}).
+
+Sea $n$ el número de muestras de entrenamiento, $d$ el de características, $K$ el número de clasificadores binarios (1 con dos clases), $T$ el máximo de pasos del descenso e $I$ el máximo de iteraciones del autoentrenamiento. Un paso del descenso cuesta $O(n_{\mathcal{L}}\,d\,K)$, donde $n_{\mathcal{L}}$ es el número de muestras con etiqueta o pseudoetiqueta en ese momento. Cada reentrenamiento cuesta, como máximo, $O(T\,n\,d\,K)$. La predicción sobre las muestras sin etiqueta cuesta $O(n_{\mathcal{U}}\,d\,K)$ por iteración. El costo total está acotado por $O\big(I\,T\,n\,d\,K\big)$, es decir, hasta $I+1$ veces el de entrenar una sola vez con todos los datos. El tiempo medido se presenta en la Sección~\ref{sec:costo}.
+
 \subsection{Sesgo de confirmación}
 La confianza $c(\mathbf{x})$ es una probabilidad estimada por el propio clasificador y puede ser alta aunque la predicción sea incorrecta. Una pseudoetiqueta errónea entra en $\mathcal{L}_{t+1}$ con el mismo peso que una etiqueta verdadera. El siguiente clasificador se ajusta a ese error y tiende a repetirlo en muestras parecidas. Este efecto es el sesgo de confirmación \cite{arazo2020}. Un umbral alto lo reduce, porque deja menos pseudoetiquetas pero con mayor precisión. El umbral se estudia en el experimento e2 y la penalización L2 del clasificador base, en el experimento e9.
 
