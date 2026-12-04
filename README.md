@@ -3,7 +3,7 @@
 Trabajo grupal de fin de ciclo · Base de Conocimiento · Grupo 5
 Escuela Superior Politécnica de Chimborazo (ESPOCH) · Facultad de Informática y Electrónica · Ingeniería de Software · Paralelo 1
 
-**Integrantes:** Angel David Gadvay Cepeda, Bryan Lema, Walter Padilla, Jaime Morales, Max Viteri y José Nieto.
+**Integrantes:** Angel Gadvay, Bryan Lema, Walter Padilla, Jaime Morales, Max Viteri y José Nieto.
 
 Este repositorio contiene la implementación desde cero de un clasificador con autoentrenamiento (`AutoEntrenamientoPropio`) construido sobre una regresión logística propia (`RegresionLogisticaPropia`), su verificación, once experimentos controlados, un simulador interactivo, el informe en LaTeX y la presentación.
 
