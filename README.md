@@ -24,7 +24,7 @@ Las etiquetas originales nunca se modifican. Una pseudoetiqueta errónea se trat
 ## 2. Estructura del repositorio
 
 ```
-AS_Autoentrenamiento/
+AS_AutoEntrenamiento_Entrega/
 ├── src/                       Código fuente
 │   ├── modelo_propio.py       RegresionLogisticaPropia y AutoEntrenamientoPropio (solo Python y NumPy)
 │   ├── datos.py               Carga/generación de conjuntos y particiones (sin conexión a Internet)
@@ -50,8 +50,8 @@ AS_Autoentrenamiento/
 Se requiere Python 3.10 o superior.
 
 ```bash
-git clone git@github.com:chvya/AS_Autoentrenamiento.git
-cd AS_Autoentrenamiento
+git clone git@github.com:chvya/AS_AutoEntrenamiento_Entrega.git
+cd AS_AutoEntrenamiento_Entrega
 python -m venv .venv
 # Windows:  .venv\Scripts\activate        Linux/macOS:  source .venv/bin/activate
 pip install -r requirements.txt
